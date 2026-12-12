@@ -6,7 +6,7 @@ import { cannedExplanation } from "@/lib/coach/explain";
 import AdjustBox from "@/components/AdjustBox";
 import ShareButton from "@/components/ShareButton";
 import StarterButton from "@/components/StarterButton";
-import { DeltaChip, PlateStack, SummaryStrip, stateLabel } from "@/components/PlanBits";
+import { DeltaChip, PlateStack, diffClass, SummaryStrip, stateLabel } from "@/components/PlanBits";
 
 // Operate surface: scanable plan, exact diffs, agent steps, confirm.
 export default async function Me() {
@@ -68,7 +68,7 @@ export default async function Me() {
               {c.title} <span className="badge">{c.routineTitle}</span>{" "}
               <span className={`badge state-${c.state}`}>{stateLabel(c.state)}</span>
             </span>
-            <span className="diff">
+            <span className={diffClass(c.currentLoadKg, c.targetLoadKg)}>
               <span className="from">{c.currentLoadKg} kg</span>{" → "}
               <span className="to">{c.targetLoadKg} <span className="unit">kg</span> × {c.targetReps}</span>{" "}
               <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} />

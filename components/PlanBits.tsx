@@ -7,6 +7,11 @@ export function stateLabel(state: string): string {
   return state.replace(/-/g, " ");
 }
 
+/** Direction class for a load diff, so hold/deload never borrow progress styling. */
+export function diffClass(from: number, to: number): string {
+  return to > from ? "diff up" : to < from ? "diff down" : "diff hold";
+}
+
 export function DeltaChip({ from, to }: { from: number; to: number }) {
   const d = Math.round((to - from) * 10) / 10;
   if (d === 0) return <span className="delta hold">hold</span>;
@@ -29,7 +34,8 @@ export function platesPerSide(loadKg: number): number[] {
 }
 
 export function PlateStack({ title, loadKg }: { title: string; loadKg: number }) {
-  if (!/barbell/i.test(title)) return null;
+  if (/dumbbell|cable|machine|bodyweight|band/i.test(title)) return null;
+  if (!/barbell|squat|deadlift|bench press|overhead press|military press|\brow\b|hip thrust|good morning/i.test(title)) return null;
   const plates = platesPerSide(loadKg);
   if (!plates.length) return null;
   return (
@@ -51,7 +57,7 @@ export function SummaryStrip({ changes }: { changes: PlanChange[] }) {
   const hold = changes.length - up - down;
   return (
     <div className="summary-strip" aria-label="Plan summary">
-      <div><strong>{changes.length}</strong><span>changes to review</span></div>
+      <div><strong>{changes.length}</strong><span>exercises reviewed</span></div>
       <div><strong className="up">{up}</strong><span>progressing</span></div>
       <div><strong>{hold}</strong><span>holding</span></div>
       <div><strong className="down">{down}</strong><span>deloading</span></div>

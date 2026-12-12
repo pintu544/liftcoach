@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { diffClass } from "@/components/PlanBits";
 
 // Operate surface: agent reasoning (tool steps), exact diff, and the
 // confirm control legible at a glance. Nothing applies without the
@@ -134,7 +135,7 @@ export default function AdjustBox({
                 <tr key={i}>
                   <td>{c.routineTitle}</td>
                   <td>{c.fromTitle === c.toTitle ? c.toTitle : `${c.fromTitle} → ${c.toTitle}`}</td>
-                  <td className="diff">
+                  <td className={diffClass(c.fromLoadKg, c.toLoadKg)}>
                     <span className="from">{c.fromLoadKg} kg</span>{" → "}
                     <span className="to">{c.toLoadKg} kg × {c.reps}</span>
                     <br /><span className="evidence">{c.sets} sets</span>

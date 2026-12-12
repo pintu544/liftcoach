@@ -161,3 +161,9 @@ button.chip:hover:not(:disabled) { background: #2a2d2b; border-color: var(--acce
   .apply-count { width: 100%; }
   h1 { font-size: clamp(2.1rem, 10vw, 2.6rem); }
 }
+
+/* Visual-QA fixes: hold is not a removal, deload is not progress. */
+.diff.hold .from { text-decoration: none; }
+.diff.hold .to { color: var(--text); }
+.diff.down .to { color: var(--warn-text); }
+.mini-plate { color: var(--muted); font-size: .68rem; }

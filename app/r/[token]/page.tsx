@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getShareReport } from "@/lib/db";
 import { cannedExplanation } from "@/lib/coach/explain";
 import type { PlanChange } from "@/lib/coach/rules";
-import { DeltaChip, SummaryStrip, stateLabel } from "@/components/PlanBits";
+import { DeltaChip, PlateStack, SummaryStrip, diffClass, stateLabel } from "@/components/PlanBits";
 
 export async function generateMetadata(
   { params }: { params: Promise<{ token: string }> },
@@ -49,13 +49,14 @@ export default async function ReportPage(
           <h3>
             <span>{c.title} <span className="badge">{c.routineTitle}</span>{" "}
               <span className={`badge state-${c.state}`}>{stateLabel(c.state)}</span></span>
-            <span className="diff">
+            <span className={diffClass(c.currentLoadKg, c.targetLoadKg)}>
               <span className="from">{c.currentLoadKg} kg</span>{" → "}
               <span className="to">{c.targetLoadKg} <span className="unit">kg</span> × {c.targetReps}</span>{" "}
               <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} />
             </span>
           </h3>
           <p className="why">{cannedExplanation(c as PlanChange)}</p>
+          <PlateStack title={c.title} loadKg={c.targetLoadKg} />
           <p className="evidence">Data: {c.evidence}</p>
         </div>
       ))}

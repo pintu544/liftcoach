@@ -3,7 +3,7 @@ import { buildPlan } from "@/lib/coach/plan";
 import { cannedExplanation } from "@/lib/coach/explain";
 import AdjustBox from "@/components/AdjustBox";
 import ShareButton from "@/components/ShareButton";
-import { DeltaChip, PlateStack, SummaryStrip, stateLabel } from "@/components/PlanBits";
+import { DeltaChip, PlateStack, diffClass, SummaryStrip, stateLabel } from "@/components/PlanBits";
 
 // Persuade surface, demo as front door: the plan below is live on
 // sample data, no sign-in. Reasoning visible, user confirms writes.
@@ -50,7 +50,7 @@ export default async function Home() {
               {c.title} <span className="badge">{c.routineTitle}</span>{" "}
               <span className={`badge state-${c.state}`}>{stateLabel(c.state)}</span>
             </span>
-            <span className="diff">
+            <span className={diffClass(c.currentLoadKg, c.targetLoadKg)}>
               <span className="from">{c.currentLoadKg} kg</span>{" → "}
               <span className="to">{c.targetLoadKg} <span className="unit">kg</span> × {c.targetReps}</span>{" "}
               <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} />

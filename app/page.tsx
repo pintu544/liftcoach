@@ -3,6 +3,7 @@ import { buildPlan } from "@/lib/coach/plan";
 import { cannedExplanation } from "@/lib/coach/explain";
 import AdjustBox from "@/components/AdjustBox";
 import ShareButton from "@/components/ShareButton";
+import { DeltaChip, PlateStack, SummaryStrip, stateLabel } from "@/components/PlanBits";
 
 // Persuade surface, demo as front door: the plan below is live on
 // sample data, no sign-in. Reasoning visible, user confirms writes.
@@ -10,13 +11,15 @@ export default async function Home() {
   const changes = await buildPlan(demoSource);
   return (
     <main id="main">
-      <h1>LiftCoach AI <span className="thin">for Hevy</span></h1>
+      <p className="eyebrow">LiftCoach AI · for Hevy routines</p>
+      <h1>Next week&apos;s loads, <span className="thin">decided by rules.</span></h1>
       <p className="sub">
         Reads 8 weeks of your training, detects plateaus, computes next week
         with deterministic rules, explains every change — and writes it back
         into Hevy only when you confirm. This page is a live demo on sample data.
       </p>
       <div className="plates" aria-hidden="true"><span className="plate p25">25</span><span className="plate p20">20</span><span className="plate p15">15</span><span className="plate p10">10</span><span className="bar" /></div>
+      <p className="trust-line">Rules decide loads · AI explains · you confirm every write · undo kept</p>
       <div className="cta">
         <a className="btn" href="#plan">Try the demo</a>
         <a className="btn secondary" href="/api/auth/hevy">Connect Hevy</a>
@@ -38,20 +41,24 @@ export default async function Home() {
       </div>
 
       <h2 id="plan">Next week&apos;s plan — before / after</h2>
+      <p className="demo-chip">Demo lifter · sample data, clearly labelled</p>
+      <SummaryStrip changes={changes} />
       {changes.map((c) => (
         <div className="card" key={`${c.routineId}-${c.exerciseId}`}>
           <h3>
             <span>
               {c.title} <span className="badge">{c.routineTitle}</span>{" "}
-              <span className={`badge state-${c.state}`}>{c.state}</span>
+              <span className={`badge state-${c.state}`}>{stateLabel(c.state)}</span>
             </span>
             <span className="diff">
               <span className="from">{c.currentLoadKg} kg</span>{" → "}
-              <span className="to">{c.targetLoadKg} kg × {c.targetReps}</span>
+              <span className="to">{c.targetLoadKg} <span className="unit">kg</span> × {c.targetReps}</span>{" "}
+              <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} />
             </span>
           </h3>
           <p className="why">{cannedExplanation(c)}</p>
-          <p className="evidence">Data: {c.evidence}</p>
+          <PlateStack title={c.title} loadKg={c.targetLoadKg} />
+          <p className="evidence">Evidence: {c.evidence}</p>
         </div>
       ))}
 

@@ -35,12 +35,15 @@ export default function AdjustBox({
   const [applied, setApplied] = useState<{ routineId: string; title: string }[] | null>(null);
   const [undone, setUndone] = useState(false);
 
-  async function adjust() {
+  const QUICK = ["I only have 30 minutes", "No barbell today", "My shoulder hurts, swap overhead press", "Deload this week"];
+  async function adjust(preset?: string) {
+    const req = preset ?? request;
+    if (preset) setRequest(preset);
     setBusy(true); setProposal(null); setSteps([]); setMessage(null); setApplied(null); setUndone(false);
     try {
       const res = await fetch(adjustEndpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ request }),
+        body: JSON.stringify({ request: req }),
       });
       const data = await res.json();
       setSteps(data.steps ?? []);
@@ -101,15 +104,20 @@ export default function AdjustBox({
           placeholder='Try: "my shoulder hurts, swap overhead press"'
           onKeyDown={(e) => e.key === "Enter" && request.trim() && adjust()}
         />
-        <button type="button" onClick={adjust} disabled={busy || !request.trim()}>
+        <button type="button" onClick={() => adjust()} disabled={busy || !request.trim()}>
           {busy ? "Thinking…" : "Adjust"}
         </button>
       </div>
 
+      <div className="chip-row" aria-label="Quick adjustment requests">
+        {QUICK.map((q) => (
+          <button key={q} type="button" className="chip" disabled={busy} onClick={() => adjust(q)}>{q}</button>
+        ))}
+      </div>
       {steps.length > 0 && (
         <ol className="steps" aria-label="Agent steps" aria-live="polite">
           {steps.map((s, i) => (
-            <li key={i}><span className="tool">{s.tool}</span><span>{s.detail}</span></li>
+            <li key={i}><span className="step-check" aria-hidden="true">✓</span><span className="tool">{s.tool}</span><span>{s.detail}</span></li>
           ))}
         </ol>
       )}
@@ -117,7 +125,7 @@ export default function AdjustBox({
 
       {proposal && !applied && (
         <div className="card proposal" style={{ marginTop: 16 }}>
-          <h3>Proposal — review before anything changes</h3>
+          <h3>Proposal — {proposal.changes.length} change{proposal.changes.length === 1 ? "" : "s"}, review before anything changes</h3>
           <p className="why">{proposal.note}</p>
           <div className="table-wrap"><table className="changes"><caption className="sr-only">Proposed changes with loads and reasons</caption>
             <thead><tr><th scope="col">Routine</th><th scope="col">Change</th><th scope="col">Load</th><th scope="col">Why</th></tr></thead>
@@ -136,7 +144,8 @@ export default function AdjustBox({
               ))}
             </tbody>
           </table></div>
-          <div className="row">
+          <div className="row apply-bar">
+            <span className="apply-count">{proposal.changes.length} change{proposal.changes.length === 1 ? "" : "s"} · nothing written yet</span>
             <button type="button" onClick={apply} disabled={busy}>
               {simulated ? "Confirm & apply (simulated in demo)" : "Confirm & write to Hevy"}
             </button>

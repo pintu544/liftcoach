@@ -115,3 +115,49 @@ h1, h2, h3 { overflow-wrap: anywhere; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 @media (hover: none) { button:hover:not(:disabled), .btn:hover { background: var(--accent); } button.secondary:hover:not(:disabled) { background: var(--surface-2); } }
+
+/* UI research pass (UI-RESEARCH.md): warm iron neutrals, one orange plate
+   accent, summary-first tiering, signed deltas, plate stack as data. */
+:root {
+  --bg: #111110; --surface: #1a1b1a; --surface-2: #222423;
+  --border: #2e3331; --text: #f2f3ef; --muted: #b7bdb8; --faint: #9aa39c;
+  --accent: #ff7a1a; --accent-ink: #1c0e02; --accent-text: #ffa25e;
+  --good: #3fb68b; --good-text: #5fd3a5; --warn: #e3b341; --warn-text: #f0c75e;
+}
+button:hover:not(:disabled), .btn:hover { background: #ff8c3d; }
+button.secondary:hover:not(:disabled), .btn.secondary:hover { background: #2a2d2b; }
+@media (hover: none) { button:hover:not(:disabled), .btn:hover { background: var(--accent); } }
+main { max-width: 920px; }
+h1 { font-size: clamp(2.4rem, 6vw, 3.6rem); }
+.eyebrow { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--accent-text); margin-bottom: 14px; }
+.trust-line { color: var(--faint); font-size: .85rem; margin: -8px 0 18px; }
+.demo-chip { display: inline-block; font-size: .78rem; font-weight: 600; color: var(--warn-text); border: 1px solid var(--warn); border-radius: 999px; padding: 3px 12px; margin-bottom: 14px; }
+.summary-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 16px; background: var(--surface); }
+.summary-strip div { padding: 14px 16px; }
+.summary-strip div + div { border-left: 1px solid var(--border); }
+.summary-strip strong { display: block; font-size: 1.7rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.summary-strip strong.up { color: var(--good-text); }
+.summary-strip strong.down { color: var(--warn-text); }
+.summary-strip span { color: var(--muted); font-size: .82rem; }
+@media (max-width: 640px) { .summary-strip { grid-template-columns: repeat(2, 1fr); } .summary-strip div:nth-child(3) { border-left: 0; } .summary-strip div:nth-child(n+3) { border-top: 1px solid var(--border); } }
+.delta { font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 999px; padding: 2px 9px; vertical-align: 2px; border: 1px solid var(--border); color: var(--muted); }
+.delta.up { color: var(--good-text); border-color: var(--good); }
+.delta.down { color: var(--warn-text); border-color: var(--warn); }
+.unit { color: var(--faint); font-size: .82em; font-weight: 500; }
+.card { border-left: 3px solid var(--border); }
+.plate-stack { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.plate-stack-glyphs { display: inline-flex; align-items: center; gap: 3px; }
+.mini-plate { display: grid; place-items: center; min-width: 18px; padding: 0 3px; border: 2px solid #3a403d; border-radius: 4px; background: var(--surface-2); color: var(--faint); font-size: .6rem; font-weight: 700; }
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+button.chip { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 8px 14px; font-size: .88rem; font-weight: 500; min-height: 40px; }
+button.chip:hover:not(:disabled) { background: #2a2d2b; border-color: var(--accent); }
+.step-check { color: var(--good-text); font-weight: 700; flex: none; }
+.empty-state { padding: 28px 24px; }
+.apply-bar { align-items: center; }
+.apply-count { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; margin-right: auto; }
+@media (max-width: 640px) {
+  .apply-bar { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); margin-bottom: 0; z-index: 5; }
+  .apply-bar button { flex: 1; min-height: 52px; }
+  .apply-count { width: 100%; }
+  h1 { font-size: clamp(2.1rem, 10vw, 2.6rem); }
+}

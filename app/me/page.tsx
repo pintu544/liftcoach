@@ -6,6 +6,7 @@ import { cannedExplanation } from "@/lib/coach/explain";
 import AdjustBox from "@/components/AdjustBox";
 import ShareButton from "@/components/ShareButton";
 import StarterButton from "@/components/StarterButton";
+import { DeltaChip, PlateStack, SummaryStrip, stateLabel } from "@/components/PlanBits";
 
 // Operate surface: scanable plan, exact diffs, agent steps, confirm.
 export default async function Me() {
@@ -46,8 +47,10 @@ export default async function Me() {
         {coldStart && " · cold start: starter plan from your routines"}
       </p>
 
+      <SummaryStrip changes={changes} />
       {!routines.length && (
-        <div className="card">
+        <div className="card empty-state">
+          <div className="plates" aria-hidden="true"><span className="plate p25">25</span><span className="plate p15">15</span><span className="bar" /></div>
           <h3>No routines yet</h3>
           <p className="why">
             LiftCoach needs a routine to plan progression against. Create the
@@ -63,15 +66,17 @@ export default async function Me() {
           <h3>
             <span>
               {c.title} <span className="badge">{c.routineTitle}</span>{" "}
-              <span className={`badge state-${c.state}`}>{c.state}</span>
+              <span className={`badge state-${c.state}`}>{stateLabel(c.state)}</span>
             </span>
             <span className="diff">
               <span className="from">{c.currentLoadKg} kg</span>{" → "}
-              <span className="to">{c.targetLoadKg} kg × {c.targetReps}</span>
+              <span className="to">{c.targetLoadKg} <span className="unit">kg</span> × {c.targetReps}</span>{" "}
+              <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} />
             </span>
           </h3>
           <p className="why">{cannedExplanation(c)}</p>
-          <p className="evidence">Data: {c.evidence}</p>
+          <PlateStack title={c.title} loadKg={c.targetLoadKg} />
+          <p className="evidence">Evidence: {c.evidence}</p>
         </div>
       ))}
 

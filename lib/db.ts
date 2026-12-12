@@ -1,0 +1,110 @@
+import { neon } from "@neondatabase/serverless";
+import { createCipheriv, createDecipheriv, randomBytes, createHash } from "crypto";
+
+// Server-only DB + token encryption. Schema applied idempotently.
+
+function sql() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL not set");
+  return neon(process.env.DATABASE_URL);
+}
+
+let schemaReady: Promise<void> | null = null;
+export function ensureSchema(): Promise<void> {
+  if (!schemaReady) {
+    const q = sql();
+    schemaReady = (async () => {
+      await q`CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        hevy_user_id TEXT UNIQUE NOT NULL,
+        username TEXT,
+        created_at TIMESTAMPTZ DEFAULT now()
+      )`;
+      await q`CREATE TABLE IF NOT EXISTS hevy_tokens (
+        user_id INT PRIMARY KEY REFERENCES users(id),
+        access_token_enc TEXT NOT NULL,
+        refresh_token_enc TEXT,
+        expires_at TIMESTAMPTZ
+      )`;
+      await q`CREATE TABLE IF NOT EXISTS plans (
+        id SERIAL PRIMARY KEY,
+        user_id INT REFERENCES users(id),
+        week_start DATE,
+        routine_ids TEXT,
+        diff_json JSONB,
+        reasoning TEXT,
+        status TEXT DEFAULT 'proposed',
+        created_at TIMESTAMPTZ DEFAULT now()
+      )`;
+      await q`CREATE TABLE IF NOT EXISTS routine_versions (
+        id SERIAL PRIMARY KEY,
+        user_id INT REFERENCES users(id),
+        routine_id TEXT,
+        snapshot_json JSONB,
+        created_at TIMESTAMPTZ DEFAULT now()
+      )`;
+      await q`CREATE TABLE IF NOT EXISTS share_reports (
+        id SERIAL PRIMARY KEY,
+        user_id INT REFERENCES users(id),
+        token TEXT UNIQUE,
+        plan_id INT REFERENCES plans(id),
+        created_at TIMESTAMPTZ DEFAULT now()
+      )`;
+    })();
+  }
+  return schemaReady;
+}
+
+function key(): Buffer {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) throw new Error("SESSION_SECRET not set");
+  return createHash("sha256").update(secret).digest();
+}
+
+export function encrypt(plain: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key(), iv);
+  const enc = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), enc].map((b) => b.toString("base64")).join(".");
+}
+
+export function decrypt(payload: string): string {
+  const [iv, tag, enc] = payload.split(".").map((s) => Buffer.from(s, "base64"));
+  const decipher = createDecipheriv("aes-256-gcm", key(), iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(enc), decipher.final()]).toString("utf8");
+}
+
+export async function upsertUserWithTokens(
+  hevyUserId: string,
+  username: string,
+  accessToken: string,
+  refreshToken: string | null,
+  expiresInSec: number | null,
+): Promise<number> {
+  await ensureSchema();
+  const q = sql();
+  const rows = await q`
+    INSERT INTO users (hevy_user_id, username) VALUES (${hevyUserId}, ${username})
+    ON CONFLICT (hevy_user_id) DO UPDATE SET username = EXCLUDED.username
+    RETURNING id`;
+  const userId = rows[0].id as number;
+  const expiresAt = expiresInSec
+    ? new Date(Date.now() + expiresInSec * 1000).toISOString()
+    : null;
+  await q`
+    INSERT INTO hevy_tokens (user_id, access_token_enc, refresh_token_enc, expires_at)
+    VALUES (${userId}, ${encrypt(accessToken)},
+            ${refreshToken ? encrypt(refreshToken) : null}, ${expiresAt})
+    ON CONFLICT (user_id) DO UPDATE SET
+      access_token_enc = EXCLUDED.access_token_enc,
+      refresh_token_enc = EXCLUDED.refresh_token_enc,
+      expires_at = EXCLUDED.expires_at`;
+  return userId;
+}
+
+export async function getAccessToken(userId: number): Promise<string | null> {
+  await ensureSchema();
+  const q = sql();
+  const rows = await q`SELECT access_token_enc FROM hevy_tokens WHERE user_id = ${userId}`;
+  return rows.length ? decrypt(rows[0].access_token_enc as string) : null;
+}

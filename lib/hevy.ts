@@ -1,10 +1,32 @@
-import type { CoachDataSource } from "./types";
+import type {
+  CoachDataSource,
+  ExerciseTemplate,
+  Routine,
+  WorkoutSession,
+} from "./types";
 
 // Real Hevy API client behind the same interface as the demo source.
-// OAuth + data fetch land in Task 5; apply-in-place in Task 7.
 // Server-only: tokens never reach the client bundle.
 
 const HEVY_API = "https://api.hevyapp.com";
+
+interface HevySet {
+  weight_kg: number | null;
+  reps: number | null;
+  type?: string;
+  rpe?: number | null;
+}
+
+function mapSets(sets: HevySet[] = []) {
+  return sets
+    .filter((s) => s.weight_kg != null && s.reps != null)
+    .map((s) => ({
+      weightKg: s.weight_kg as number,
+      reps: s.reps as number,
+      type: (s.type as "warmup" | "normal" | "dropset" | "failure") ?? "normal",
+      rpe: s.rpe ?? null,
+    }));
+}
 
 export function hevySource(accessToken: string): CoachDataSource {
   async function get(path: string) {
@@ -15,20 +37,97 @@ export function hevySource(accessToken: string): CoachDataSource {
     if (!res.ok) throw new Error(`Hevy API ${res.status} on ${path}`);
     return res.json();
   }
+
+  async function templates(): Promise<ExerciseTemplate[]> {
+    const out: ExerciseTemplate[] = [];
+    for (let page = 1; page <= 10; page++) {
+      const data = await get(`/v1/exercise_templates?page=${page}&pageSize=100`);
+      const list = data.exercise_templates ?? [];
+      for (const t of list) {
+        out.push({
+          id: t.id,
+          title: t.title,
+          muscleGroup: t.primary_muscle_group ?? "other",
+          equipment: t.equipment ?? "other",
+        });
+      }
+      if (page >= (data.page_count ?? 1)) break;
+    }
+    return out;
+  }
+
   return {
     async getProfile() {
       const me = await get("/v1/user/info");
       return { username: me?.data?.name ?? "hevy-user", unit: "kg" as const };
     },
-    async getWorkouts() {
-      throw new Error("Hevy workout fetch lands in Task 5");
+
+    async getWorkouts(weeks: number): Promise<WorkoutSession[]> {
+      const since = Date.now() - weeks * 7 * 86_400_000;
+      const out: WorkoutSession[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const data = await get(`/v1/workouts?page=${page}&pageSize=10`);
+        const list = data.workouts ?? [];
+        if (!list.length) break;
+        for (const w of list) {
+          const date = (w.start_time ?? w.created_at ?? "").slice(0, 10);
+          if (Date.parse(date) < since) continue;
+          out.push({
+            id: w.id,
+            date,
+            title: w.title ?? "Workout",
+            exercises: (w.exercises ?? []).map((e: any) => ({
+              exerciseId: e.exercise_template_id,
+              title: e.title,
+              muscleGroup: "other",
+              sets: mapSets(e.sets),
+            })),
+          });
+        }
+        const oldest = list[list.length - 1];
+        if (Date.parse((oldest.start_time ?? "").slice(0, 10)) < since) break;
+        if (page >= (data.page_count ?? 1)) break;
+      }
+      // Fill muscle groups from templates.
+      const tmpl = new Map((await templates()).map((t) => [t.id, t.muscleGroup]));
+      for (const w of out)
+        for (const e of w.exercises) e.muscleGroup = tmpl.get(e.exerciseId) ?? "other";
+      return out;
     },
-    async getRoutines() {
-      throw new Error("Hevy routine fetch lands in Task 5");
+
+    async getRoutines(): Promise<Routine[]> {
+      const tmpl = new Map((await templates()).map((t) => [t.id, t]));
+      const out: Routine[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const data = await get(`/v1/routines?page=${page}&pageSize=10`);
+        const list = data.routines ?? [];
+        for (const r of list) {
+          out.push({
+            id: r.id,
+            title: r.title,
+            exercises: (r.exercises ?? []).map((e: any) => {
+              const sets = mapSets(e.sets);
+              const maxReps = Math.max(...sets.map((s) => s.reps), 8);
+              return {
+                exerciseId: e.exercise_template_id,
+                title: e.title,
+                muscleGroup: tmpl.get(e.exercise_template_id)?.muscleGroup ?? "other",
+                supersetId: e.superset_id ?? null,
+                notes: e.notes ?? "",
+                restSeconds: e.rest_seconds ?? null,
+                sets,
+                repRange: [Math.max(1, maxReps - 2), maxReps] as [number, number],
+              };
+            }),
+          });
+        }
+        if (page >= (data.page_count ?? 1)) break;
+      }
+      return out;
     },
-    async getTemplates() {
-      throw new Error("Hevy template fetch lands in Task 5");
-    },
+
+    getTemplates: templates,
+
     async applyRoutine() {
       throw new Error("Hevy write-back lands in Task 7");
     },

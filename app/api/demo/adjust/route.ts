@@ -31,9 +31,16 @@ export async function POST(req: Request) {
     r.exercises.map((e) => ({ ...e, routineTitle: r.title })),
   );
   const target =
-    allExercises.find((e) =>
-      e.title.toLowerCase().split(" ").some((w) => w.length > 3 && lower.includes(w)),
-    ) ?? allExercises[0];
+    [...allExercises]
+      .map((e) => ({
+        e,
+        score: e.title
+          .toLowerCase()
+          .split(" ")
+          .filter((w) => w.length > 3 && lower.includes(w)).length,
+      }))
+      .sort((a, b) => b.score - a.score)
+      .find((x) => x.score > 0)?.e ?? allExercises[0];
   steps.push(`Identified exercise to change: ${target.title} (${target.routineTitle})`);
 
   const noBarbell = /no barbell|dumbbell|machine|cable/.test(lower);

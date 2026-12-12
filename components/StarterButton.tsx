@@ -19,7 +19,7 @@ export default function StarterButton() {
   }
   return (
     <span>
-      <button onClick={create} disabled={state === "busy"}>
+      <button type="button" onClick={create} disabled={state === "busy"}>
         {state === "busy" ? "Creating…" : "Create my starter routine in Hevy"}
       </button>
       <span className="evidence" style={{ display: "block", marginTop: 8 }}>

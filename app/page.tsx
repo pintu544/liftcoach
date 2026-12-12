@@ -9,13 +9,14 @@ import ShareButton from "@/components/ShareButton";
 export default async function Home() {
   const changes = await buildPlan(demoSource);
   return (
-    <main>
+    <main id="main">
       <h1>LiftCoach AI <span className="thin">for Hevy</span></h1>
       <p className="sub">
         Reads 8 weeks of your training, detects plateaus, computes next week
         with deterministic rules, explains every change — and writes it back
         into Hevy only when you confirm. This page is a live demo on sample data.
       </p>
+      <div className="plates" aria-hidden="true"><span className="plate p25">25</span><span className="plate p20">20</span><span className="plate p15">15</span><span className="plate p10">10</span><span className="bar" /></div>
       <div className="cta">
         <a className="btn" href="#plan">Try the demo</a>
         <a className="btn secondary" href="/api/auth/hevy">Connect Hevy</a>

@@ -12,7 +12,7 @@ export default async function Me() {
   const userId = await currentUserId();
   if (!userId) {
     return (
-      <main>
+      <main id="main">
         <h1>Connect Hevy</h1>
         <p className="sub">Sign in with Hevy to see your real plan.</p>
         <a className="btn" href="/api/auth/hevy">Connect Hevy</a>
@@ -22,7 +22,7 @@ export default async function Me() {
   const token = await getAccessToken(userId);
   if (!token) {
     return (
-      <main>
+      <main id="main">
         <h1>Session expired</h1>
         <p className="sub">Reconnect Hevy to continue.</p>
         <a className="btn" href="/api/auth/hevy">Connect Hevy</a>
@@ -39,7 +39,7 @@ export default async function Me() {
   const changes = routines.length ? await buildPlan(source) : [];
 
   return (
-    <main>
+    <main id="main">
       <h1>Your plan, {profile.username}</h1>
       <p className="sub">
         {workouts.length} workouts in the last 8 weeks · {routines.length} routines

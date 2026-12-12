@@ -18,7 +18,7 @@ export default function ShareButton({ label = "Share this week's coach report" }
   }
   return (
     <span>
-      <button className="secondary" onClick={share} disabled={busy}>
+      <button type="button" className="secondary" onClick={share} disabled={busy}>
         {busy ? "Creating link…" : label}
       </button>
       {url && (

@@ -88,24 +88,26 @@ export default function AdjustBox({
   return (
     <section aria-label="Ask the coach to adjust">
       <h2>Ask the coach to adjust</h2>
-      <p className="sub" style={{ marginTop: 0 }}>
+      <p className="sub" id="adjust-hint" style={{ marginTop: 0 }}>
         Swaps, time limits, equipment limits, deloads — the agent shows its
         steps, rules set every load, and nothing applies until you confirm.
       </p>
       <div className="row">
+        <label className="sr-only" htmlFor="adjust-request">Adjustment request</label>
         <input
-          type="text" value={request} aria-label="Adjustment request"
+          id="adjust-request" name="adjust-request" autoComplete="off" spellCheck={false}
+          type="text" value={request} aria-describedby="adjust-hint"
           onChange={(e) => setRequest(e.target.value)}
           placeholder='Try: "my shoulder hurts, swap overhead press"'
           onKeyDown={(e) => e.key === "Enter" && request.trim() && adjust()}
         />
-        <button onClick={adjust} disabled={busy || !request.trim()}>
+        <button type="button" onClick={adjust} disabled={busy || !request.trim()}>
           {busy ? "Thinking…" : "Adjust"}
         </button>
       </div>
 
       {steps.length > 0 && (
-        <ol className="steps" aria-label="Agent steps">
+        <ol className="steps" aria-label="Agent steps" aria-live="polite">
           {steps.map((s, i) => (
             <li key={i}><span className="tool">{s.tool}</span><span>{s.detail}</span></li>
           ))}
@@ -114,11 +116,11 @@ export default function AdjustBox({
       {message && <div className="notice" role="status">{message}</div>}
 
       {proposal && !applied && (
-        <div className="card" style={{ marginTop: 16 }}>
+        <div className="card proposal" style={{ marginTop: 16 }}>
           <h3>Proposal — review before anything changes</h3>
           <p className="why">{proposal.note}</p>
-          <table className="changes">
-            <thead><tr><th>Routine</th><th>Change</th><th>Load</th><th>Why</th></tr></thead>
+          <div className="table-wrap"><table className="changes"><caption className="sr-only">Proposed changes with loads and reasons</caption>
+            <thead><tr><th scope="col">Routine</th><th scope="col">Change</th><th scope="col">Load</th><th scope="col">Why</th></tr></thead>
             <tbody>
               {proposal.changes.map((c, i) => (
                 <tr key={i}>
@@ -133,9 +135,9 @@ export default function AdjustBox({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <div className="row">
-            <button onClick={apply} disabled={busy}>
+            <button type="button" onClick={apply} disabled={busy}>
               {simulated ? "Confirm & apply (simulated in demo)" : "Confirm & write to Hevy"}
             </button>
             <button className="secondary" onClick={() => setProposal(null)} disabled={busy}>

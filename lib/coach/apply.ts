@@ -16,7 +16,7 @@ export interface HevyRoutinePayload {
       notes: string;
       sets: {
         type: string;
-        weight_kg: number;
+        weight_kg: number | null;
         reps: number;
         rep_range: { start: number; end: number };
       }[];
@@ -37,7 +37,7 @@ export function toHevyPayload(routine: Routine): HevyRoutinePayload {
         notes: e.notes,
         sets: e.sets.map((s) => ({
           type: s.type ?? "normal",
-          weight_kg: s.weightKg,
+          weight_kg: s.weightKg > 0 ? s.weightKg : null,
           reps: s.reps,
           rep_range: { start: e.repRange[0], end: e.repRange[1] },
         })),
@@ -64,7 +64,7 @@ export function fromHevyPayload(
       restSeconds: e.rest_seconds,
       repRange: meta.get(e.exercise_template_id)?.repRange ?? [6, 8],
       sets: e.sets.map((s) => ({
-        weightKg: s.weight_kg,
+        weightKg: s.weight_kg ?? 0,
         reps: s.reps,
         type: s.type as "warmup" | "normal" | "dropset" | "failure",
         rpe: null,

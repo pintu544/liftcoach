@@ -3,6 +3,7 @@
 // plate stack as data for barbell loads.
 import type { PlanChange } from "@/lib/coach/rules";
 import { Icon } from "./Icons";
+import { toDisplay } from "../lib/coach/rules";
 
 export function stateLabel(state: string): string {
   return state.replace(/-/g, " ");
@@ -13,13 +14,13 @@ export function diffClass(from: number, to: number): string {
   return to > from ? "diff up" : to < from ? "diff down" : "diff hold";
 }
 
-export function DeltaChip({ from, to }: { from: number; to: number }) {
-  const d = Math.round((to - from) * 10) / 10;
+export function DeltaChip({ from, to, unit = "kg" }: { from: number; to: number; unit?: "kg" | "lb" }) {
+  const d = Math.round((toDisplay(to, unit) - toDisplay(from, unit)) * 10) / 10;
   if (d === 0) return <span className="delta hold"><Icon name="pause" size={12} /> hold</span>;
   return (
     <span className={`delta ${d > 0 ? "up" : "down"}`}>
       <Icon name={d > 0 ? "arrow-up" : "arrow-down"} size={12} />
-      {d > 0 ? "+" : "−"}{Math.abs(d)} kg
+      {d > 0 ? "+" : "−"}{Math.abs(d)} {unit}
     </span>
   );
 }

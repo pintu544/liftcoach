@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimited } from "@/lib/rate-limit";
 import { currentUserId } from "@/lib/session";
 import { getAccessToken } from "@/lib/db";
 import { hevySource } from "@/lib/hevy";
@@ -12,7 +13,8 @@ const STARTER: { title: string; loadKg: number; reps: number }[] = [
   { title: "Bent Over Row (Barbell)", loadKg: 30, reps: 10 },
 ];
 
-export async function POST() {
+export async function POST(req: Request) {
+  if (rateLimited(req, 20)) return NextResponse.json({ error: "Rate limited — try again in a minute." }, { status: 429 });
   const userId = await currentUserId();
   const token = userId ? await getAccessToken(userId) : null;
   if (!token) return NextResponse.json({ error: "Connect Hevy first." }, { status: 401 });

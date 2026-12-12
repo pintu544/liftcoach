@@ -3,8 +3,9 @@ import { createHmac, timingSafeEqual } from "crypto";
 
 export function sessionUserIdFrom(value: string | undefined): number | null {
   if (!value) return null;
+  if (!process.env.SESSION_SECRET) return null;
   const [id, sig] = value.split(".");
-  const expected = createHmac("sha256", process.env.SESSION_SECRET ?? "")
+  const expected = createHmac("sha256", process.env.SESSION_SECRET)
     .update(id)
     .digest("hex");
   if (!sig || sig.length !== expected.length) return null;

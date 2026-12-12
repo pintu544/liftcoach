@@ -13,7 +13,18 @@ function numbersIn(text: string): number[] {
   return (text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 }
 
+const explainCache = new Map<string, { at: number; lines: string[] }>();
+
 export async function explainChanges(changes: PlanChange[]): Promise<string[]> {
+  const cacheKey = changes.map((c) => `${c.exerciseId}:${c.currentLoadKg}->${c.targetLoadKg}x${c.targetReps}:${c.state}`).join("|");
+  const hit = explainCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < 3_600_000) return hit.lines;
+  const lines = await explainChangesUncached(changes);
+  explainCache.set(cacheKey, { at: Date.now(), lines });
+  return lines;
+}
+
+async function explainChangesUncached(changes: PlanChange[]): Promise<string[]> {
   const facts = changes.map((c, i) =>
     `${i + 1}. ${c.title}: ${c.evidence} Rule: ${c.rule} Target: ${c.targetLoadKg} kg x ${c.targetReps} reps (was ${c.currentLoadKg} kg).`,
   );

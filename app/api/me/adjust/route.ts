@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   const token = userId ? await getAccessToken(userId) : null;
   if (!token) return NextResponse.json({ error: "Connect Hevy first." }, { status: 401 });
   const { request } = await req.json().catch(() => ({ request: "" }));
-  if (!request || typeof request !== "string") {
+  if (!request || typeof request !== "string" || request.length > 500) {
     return NextResponse.json({ error: "Tell the coach what to adjust." }, { status: 400 });
   }
   const result = await runAdjustmentAgent(hevySource(token), request);

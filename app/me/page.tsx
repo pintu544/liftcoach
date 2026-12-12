@@ -1,3 +1,6 @@
+import { currentUnit, fmtLoad } from "@/lib/unit";
+import { toDisplay } from "@/lib/coach/rules";
+import UnitToggle from "@/components/UnitToggle";
 import { currentUserId } from "@/lib/session";
 import { getAccessToken } from "@/lib/db";
 import { hevySource } from "@/lib/hevy";
@@ -55,6 +58,7 @@ export default async function Me() {
   const coldStart = workouts.length < 3;
   // Plan from the already-fetched data — no second round of Hevy calls.
   const changes = routines.length ? planFrom(workouts, routines) : [];
+  const unit = await currentUnit();
 
   return (
     <main id="main">
@@ -65,7 +69,7 @@ export default async function Me() {
         {coldStart && " · cold start: starter plan from your routines"}
       </p>
 
-      <SummaryStrip changes={changes} />
+      <div className="row"><SummaryStrip changes={changes} /><UnitToggle unit={unit} /></div>
       {!routines.length && (
         <div className="card empty-state">
           <BarbellIllustration loadKg={60} title="Starter routine" compact />
@@ -87,9 +91,9 @@ export default async function Me() {
               <span className={`badge state-${c.state}`}>{stateLabel(c.state)}</span>
             </span>
             <span className={diffClass(c.currentLoadKg, c.targetLoadKg)}>
-              <span className="from">{c.currentLoadKg} kg</span>{" → "}
-              <span className="to">{c.targetLoadKg} <span className="unit">kg</span> × {c.targetReps}</span>{" "}
-              <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} />
+              <span className="from">{fmtLoad(c.currentLoadKg, unit)}</span>{" → "}
+              <span className="to">{toDisplay(c.targetLoadKg, unit)} <span className="unit">{unit}</span> × {c.targetReps}</span>{" "}
+              <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} unit={unit} />
             </span>
           </h3>
           <p className="why">{cannedExplanation(c)}</p>

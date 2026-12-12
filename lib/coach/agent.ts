@@ -132,7 +132,9 @@ export async function runAdjustmentAgent(
   const bannedEquipment = Object.keys(EQUIPMENT_WORDS).find((w) =>
     new RegExp(`no ${w}|without (a )?${w}|${w} (is )?(taken|busy|unavailable)`).test(lower),
   );
-  const minutesMatch = lower.match(/(\d{2,3})\s*(min|minutes)/);
+  const minutesMatch = lower.match(/(\d{1,3})\s*(min|minutes)/)
+    ?? (/(an|one) hour/.test(lower) ? [null, "60"] : null)
+    ?? lower.match(/(\d+(?:\.\d+)?)\s*hours?/);
   const isDeload = /deload|lighter|easy week|recovery week/.test(lower);
   const isSwap = /swap|replace|hurt|pain|instead|alternative/.test(lower);
 
@@ -150,7 +152,18 @@ export async function runAdjustmentAgent(
           (!opts.avoidEquipment || t.equipment !== opts.avoidEquipment),
       );
     if (!candidates.length) return false;
-    const pick = candidates[0];
+    // Prefer a different equipment type (pain/equipment swaps), then a
+    // recognisable staple over an obscure variant.
+    const pick = [...candidates].sort((a, b) => {
+      const fromWords = new Set(exercise.title.toLowerCase().split(/[^a-z]+/));
+      const score = (t: ExerciseTemplate) =>
+        (opts.avoidEquipment && t.equipment !== opts.avoidEquipment ? 2 : 0) +
+        (t.equipment !== "other" ? 1 : 0) +
+        // Same movement pattern first (press -> press, row -> row).
+        t.title.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3 && fromWords.has(w)).length * 3 -
+        t.title.length / 100;
+      return score(b) - score(a);
+    })[0];
     const derived = deriveSwapLoad(exercise.muscleGroup, workouts);
     steps.push({
       tool: "derive_load",
@@ -216,7 +229,9 @@ export async function runAdjustmentAgent(
     summary = `Deload week across ${updated.length} routine(s): every load −10%, reps at the bottom of the range.`;
   } else if (minutesMatch) {
     intent = "time";
-    const minutes = Number(minutesMatch[1]);
+    const minutes = /hours?/.test(minutesMatch[0] ?? "") && minutesMatch[1] !== "60"
+      ? Math.round(Number(minutesMatch[1]) * 60)
+      : Number(minutesMatch[1]);
     // Estimate: each set ≈ 45 s work + rest. Trim sets from the end of
     // each routine (accessories first) until the estimate fits.
     for (const routine of updated) {
@@ -287,7 +302,13 @@ export async function runAdjustmentAgent(
           .filter((w) => w.length > 3 && lower.includes(w)).length,
       }))
       .sort((a, b) => b.score - a.score)
-      .find((s) => s.score > 0)?.x ?? allExercises[0];
+      .find((s) => s.score > 0)?.x;
+    if (!target) {
+      return {
+        intent: "swap", steps, proposal: null,
+        message: `Which exercise should I swap? Your routines have: ${[...new Set(allExercises.map((x) => x.exercise.title))].join(", ")}.`,
+      };
+    }
     steps.push({
       tool: "identify_exercise",
       detail: `${target.exercise.title} (${target.routine.title})`,

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimited } from "@/lib/rate-limit";
 import { currentUserId } from "@/lib/session";
 import { getAccessToken, latestSnapshot } from "@/lib/db";
 import { hevySource } from "@/lib/hevy";
@@ -8,6 +9,7 @@ import type { Routine } from "@/lib/types";
 // One-action undo: restore the snapshotted previous version. Warns if
 // the routine changed after apply (fingerprint mismatch) unless forced.
 export async function POST(req: Request) {
+  if (rateLimited(req, 20)) return NextResponse.json({ error: "Rate limited — try again in a minute." }, { status: 429 });
   const userId = await currentUserId();
   const token = userId ? await getAccessToken(userId) : null;
   if (!userId || !token) return NextResponse.json({ error: "Connect Hevy first." }, { status: 401 });

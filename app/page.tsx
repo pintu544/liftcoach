@@ -1,3 +1,6 @@
+import { currentUnit, fmtLoad } from "@/lib/unit";
+import { toDisplay } from "@/lib/coach/rules";
+import UnitToggle from "@/components/UnitToggle";
 import { demoSource } from "@/lib/demo";
 import { buildPlan } from "@/lib/coach/plan";
 import { cannedExplanation } from "@/lib/coach/explain";
@@ -10,6 +13,7 @@ import { AppPreview, BarbellIllustration } from "@/components/HeroVisual";
 // Persuade surface, demo as front door: the plan below is live on
 // sample data, no sign-in. Reasoning visible, user confirms writes.
 export default async function Home() {
+  const unit = await currentUnit();
   const changes = await buildPlan(demoSource);
   const up = changes.filter((c) => c.targetLoadKg > c.currentLoadKg).length;
   const down = changes.filter((c) => c.targetLoadKg < c.currentLoadKg).length;
@@ -74,7 +78,7 @@ export default async function Home() {
 
       <h2 id="plan">Next week&apos;s plan — before / after</h2>
       <p className="demo-chip">Demo lifter · sample data, clearly labelled</p>
-      <SummaryStrip changes={changes} />
+      <div className="row"><SummaryStrip changes={changes} /><UnitToggle unit={unit} /></div>
       {changes.map((c) => (
         <div className="card" key={`${c.routineId}-${c.exerciseId}`}>
           <h3>
@@ -83,9 +87,9 @@ export default async function Home() {
               <span className={`badge state-${c.state}`}>{stateLabel(c.state)}</span>
             </span>
             <span className={diffClass(c.currentLoadKg, c.targetLoadKg)}>
-              <span className="from">{c.currentLoadKg} kg</span>{" → "}
-              <span className="to">{c.targetLoadKg} <span className="unit">kg</span> × {c.targetReps}</span>{" "}
-              <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} />
+              <span className="from">{fmtLoad(c.currentLoadKg, unit)}</span>{" → "}
+              <span className="to">{toDisplay(c.targetLoadKg, unit)} <span className="unit">{unit}</span> × {c.targetReps}</span>{" "}
+              <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} unit={unit} />
             </span>
           </h3>
           <p className="why">{cannedExplanation(c)}</p>

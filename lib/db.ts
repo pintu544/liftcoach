@@ -102,11 +102,50 @@ export async function upsertUserWithTokens(
   return userId;
 }
 
+/** True when the access token is expired or within 60 s of expiry. */
+export function needsRefresh(expiresAt: string | Date | null, now = Date.now()): boolean {
+  if (!expiresAt) return false; // unknown expiry: use token, Hevy 401s if dead
+  return new Date(expiresAt).getTime() - now < 60_000;
+}
+
 export async function getAccessToken(userId: number): Promise<string | null> {
   await ensureSchema();
   const q = sql();
-  const rows = await q`SELECT access_token_enc FROM liftcoach_hevy_tokens WHERE user_id = ${userId}`;
-  return rows.length ? decrypt(rows[0].access_token_enc as string) : null;
+  const rows = await q`SELECT access_token_enc, refresh_token_enc, expires_at
+    FROM liftcoach_hevy_tokens WHERE user_id = ${userId}`;
+  if (!rows.length) return null;
+  if (!needsRefresh(rows[0].expires_at as string | null)) {
+    return decrypt(rows[0].access_token_enc as string);
+  }
+  // Access tokens last ~1 h; refresh tokens are single-use with rotation,
+  // so persist the rotated pair immediately. Failure => reconnect prompt.
+  if (!rows[0].refresh_token_enc) return null;
+  try {
+    const res = await fetch("https://hevy.com/api/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: decrypt(rows[0].refresh_token_enc as string),
+        client_id: process.env.HEVY_CLIENT_ID ?? "",
+        client_secret: process.env.HEVY_CLIENT_SECRET ?? "",
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return null;
+    const tokens = await res.json();
+    if (!tokens.access_token) return null;
+    const expiresAt = tokens.expires_in
+      ? new Date(Date.now() + tokens.expires_in * 1000).toISOString() : null;
+    await q`UPDATE liftcoach_hevy_tokens SET
+      access_token_enc = ${encrypt(tokens.access_token)},
+      refresh_token_enc = ${tokens.refresh_token ? encrypt(tokens.refresh_token) : rows[0].refresh_token_enc},
+      expires_at = ${expiresAt}
+      WHERE user_id = ${userId}`;
+    return tokens.access_token as string;
+  } catch {
+    return null;
+  }
 }
 
 // --- Task 7/8: snapshots, undo, share reports ---------------------------

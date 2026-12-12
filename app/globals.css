@@ -307,3 +307,6 @@ footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .preview-load { white-space: normal; flex-wrap: wrap; }
   .trust-line { gap: 6px 14px; }
 }
+
+.unit-toggle { display: inline-flex; gap: 6px; margin-left: auto; }
+button.chip.active { border-color: var(--accent); color: var(--accent-text, var(--accent)); }

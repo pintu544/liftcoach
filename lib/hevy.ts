@@ -16,17 +16,30 @@ interface HevySet {
   reps: number | null;
   type?: string;
   rpe?: number | null;
+  rep_range?: { start: number; end: number } | null;
 }
 
 function mapSets(sets: HevySet[] = []) {
+  // Keep bodyweight/duration sets (weight_kg null) as 0 kg so a write-back
+  // never silently deletes them from the user's routine.
   return sets
-    .filter((s) => s.weight_kg != null && s.reps != null)
+    .filter((s) => s.reps != null || s.weight_kg != null)
     .map((s) => ({
-      weightKg: s.weight_kg as number,
-      reps: s.reps as number,
+      weightKg: s.weight_kg ?? 0,
+      reps: s.reps ?? 0,
       type: (s.type as "warmup" | "normal" | "dropset" | "failure") ?? "normal",
       rpe: s.rpe ?? null,
     }));
+}
+
+/** Hevy template payloads carry no equipment field; derive from title. */
+export function equipmentFromTitle(title: string): string {
+  const t = title.toLowerCase();
+  for (const eq of ["barbell", "dumbbell", "kettlebell", "cable", "machine", "band", "bodyweight"]) {
+    if (t.includes(eq)) return eq;
+  }
+  if (/push up|pull up|chin up|dip|plank|crunch/.test(t)) return "bodyweight";
+  return "other";
 }
 
 export function hevySource(accessToken: string): CoachDataSource {
@@ -39,7 +52,15 @@ export function hevySource(accessToken: string): CoachDataSource {
     return res.json();
   }
 
-  async function templates(): Promise<ExerciseTemplate[]> {
+  let templatesPromise: Promise<ExerciseTemplate[]> | null = null;
+  function templates(): Promise<ExerciseTemplate[]> {
+    // Memoised per source: agent/plan paths ask repeatedly; the catalogue
+    // is ~12 pages and Hevy rate-limits, so fetch it once.
+    if (!templatesPromise) templatesPromise = fetchTemplates();
+    return templatesPromise;
+  }
+
+  async function fetchTemplates(): Promise<ExerciseTemplate[]> {
     const out: ExerciseTemplate[] = [];
     for (let page = 1; page <= 10; page++) {
       const data = await get(`/v1/exercise_templates?page=${page}&pageSize=100`);
@@ -49,7 +70,7 @@ export function hevySource(accessToken: string): CoachDataSource {
           id: t.id,
           title: t.title,
           muscleGroup: t.primary_muscle_group ?? "other",
-          equipment: t.equipment ?? "other",
+          equipment: t.equipment ?? equipmentFromTitle(t.title ?? ""),
         });
       }
       if (page >= (data.page_count ?? 1)) break;
@@ -109,15 +130,16 @@ export function hevySource(accessToken: string): CoachDataSource {
             exercises: (r.exercises ?? []).map((e: any) => {
               const sets = mapSets(e.sets);
               const maxReps = Math.max(...sets.map((s) => s.reps), 8);
+              const rr = (e.sets ?? []).find((x: HevySet) => x.rep_range)?.rep_range;
               return {
                 exerciseId: e.exercise_template_id,
                 title: e.title,
                 muscleGroup: tmpl.get(e.exercise_template_id)?.muscleGroup ?? "other",
-                supersetId: e.superset_id ?? null,
+                supersetId: e.superset_id ?? e.supersets_id ?? null,
                 notes: e.notes ?? "",
                 restSeconds: e.rest_seconds ?? null,
                 sets,
-                repRange: [Math.max(1, maxReps - 2), maxReps] as [number, number],
+                repRange: (rr ? [rr.start, rr.end] : [Math.max(1, maxReps - 2), maxReps]) as [number, number],
               };
             }),
           });

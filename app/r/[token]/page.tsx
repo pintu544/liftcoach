@@ -1,3 +1,6 @@
+import { currentUnit, fmtLoad } from "@/lib/unit";
+import { toDisplay } from "@/lib/coach/rules";
+import UnitToggle from "@/components/UnitToggle";
 import type { Metadata } from "next";
 import { getShareReport } from "@/lib/db";
 import { cannedExplanation } from "@/lib/coach/explain";
@@ -28,6 +31,7 @@ export default async function ReportPage(
 ) {
   const { token } = await params;
   const report = await getShareReport(token).catch(() => null);
+  const unit = await currentUnit();
   if (!report) {
     return (
       <main id="main">
@@ -46,7 +50,7 @@ export default async function ReportPage(
         computed by deterministic rules from Hevy history, explained change by
         change. Read-only report.
       </p>
-      <SummaryStrip changes={report.changes as PlanChange[]} />
+      <div className="row"><SummaryStrip changes={report.changes as PlanChange[]} /><UnitToggle unit={unit} /></div>
       {!report.changes.length && (
         <div className="card empty-state"><BarbellIllustration loadKg={60} title="This week" compact /><h3>No planned changes this week</h3>
         <p className="why">Every load holds — sometimes the right coaching call is to repeat and build reps.</p></div>
@@ -57,9 +61,9 @@ export default async function ReportPage(
             <span>{c.title} <span className="badge">{c.routineTitle}</span>{" "}
               <span className={`badge state-${c.state}`}>{stateLabel(c.state)}</span></span>
             <span className={diffClass(c.currentLoadKg, c.targetLoadKg)}>
-              <span className="from">{c.currentLoadKg} kg</span>{" → "}
-              <span className="to">{c.targetLoadKg} <span className="unit">kg</span> × {c.targetReps}</span>{" "}
-              <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} />
+              <span className="from">{fmtLoad(c.currentLoadKg, unit)}</span>{" → "}
+              <span className="to">{toDisplay(c.targetLoadKg, unit)} <span className="unit">{unit}</span> × {c.targetReps}</span>{" "}
+              <DeltaChip from={c.currentLoadKg} to={c.targetLoadKg} unit={unit} />
             </span>
           </h3>
           <p className="why">{cannedExplanation(c as PlanChange)}</p>

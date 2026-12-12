@@ -144,7 +144,7 @@ h1 { font-size: clamp(2.4rem, 6vw, 3.6rem); }
 .delta.up { color: var(--good-text); border-color: var(--good); }
 .delta.down { color: var(--warn-text); border-color: var(--warn); }
 .unit { color: var(--faint); font-size: .82em; font-weight: 500; }
-.card { border-left: 3px solid var(--border); }
+.card { background: linear-gradient(180deg, var(--surface-2), var(--surface) 55%); }
 .plate-stack { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
 .plate-stack-glyphs { display: inline-flex; align-items: center; gap: 3px; }
 .mini-plate { display: grid; place-items: center; min-width: 18px; padding: 0 3px; border: 2px solid #3a403d; border-radius: 4px; background: var(--surface-2); color: var(--faint); font-size: .6rem; font-weight: 700; }

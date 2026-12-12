@@ -9,6 +9,9 @@ import { DeltaChip, PlateStack, diffClass, SummaryStrip, stateLabel } from "@/co
 // sample data, no sign-in. Reasoning visible, user confirms writes.
 export default async function Home() {
   const changes = await buildPlan(demoSource);
+  const up = changes.filter((c) => c.targetLoadKg > c.currentLoadKg).length;
+  const down = changes.filter((c) => c.targetLoadKg < c.currentLoadKg).length;
+  const hold = changes.length - up - down;
   return (
     <main id="main">
       <p className="eyebrow">LiftCoach AI · for Hevy routines</p>
@@ -21,9 +24,20 @@ export default async function Home() {
       <div className="plates" aria-hidden="true"><span className="plate p25">25</span><span className="plate p20">20</span><span className="plate p15">15</span><span className="plate p10">10</span><span className="bar" /></div>
       <p className="trust-line">Rules decide loads · AI explains · you confirm every write · undo kept</p>
       <div className="cta">
-        <a className="btn" href="#plan">Try the demo</a>
-        <a className="btn secondary" href="/api/auth/hevy">Connect Hevy</a>
+        <span className="cta-item">
+          <a className="btn" href="#plan">Try the demo</a>
+          <span className="cta-note">No sign-in · live sample plan below</span>
+        </span>
+        <span className="cta-item">
+          <a className="btn secondary" href="/api/auth/hevy">Connect Hevy</a>
+          <span className="cta-note">Your real plan in about two minutes</span>
+        </span>
       </div>
+      <ol className="judge-path" aria-label="How to test LiftCoach">
+        <li><strong>1 · See the plan</strong><span>Demo diff below: {changes.length} exercises reviewed — {up} progressing, {hold} holding, {down} deloading, each with evidence.</span></li>
+        <li><strong>2 · Ask for an adjustment</strong><span>Try “my shoulder hurts” — watch the agent steps, then review the diff.</span></li>
+        <li><strong>3 · Confirm or discard</strong><span>Nothing writes without your click; undo is kept after every write.</span></li>
+      </ol>
 
       <div className="proof" aria-label="How LiftCoach works">
         <div>

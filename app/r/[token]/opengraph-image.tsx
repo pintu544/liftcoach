@@ -10,30 +10,38 @@ export default async function OgImage(
 ) {
   const { token } = await params;
   const report = await getShareReport(token).catch(() => null);
+  const clipEarly = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
   const headline = report
-    ? `${report.username}'s coach week`
+    ? `${clipEarly(report.username, 24)}'s coach week`
     : "LiftCoach AI";
-  const lines = (report?.changes ?? []).slice(0, 4).map(
-    (c) => `${c.title}: ${c.currentLoadKg} → ${c.targetLoadKg} kg × ${c.targetReps} (${c.state})`,
-  );
+  const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+  const changes = report?.changes ?? [];
+  const up = changes.filter((c) => c.targetLoadKg > c.currentLoadKg).length;
+  const down = changes.filter((c) => c.targetLoadKg < c.currentLoadKg).length;
+  const hold = changes.length - up - down;
+  const lines = changes.slice(0, 4).map((c) => {
+    const d = Math.round((c.targetLoadKg - c.currentLoadKg) * 10) / 10;
+    const delta = d === 0 ? "hold" : `${d > 0 ? "+" : "−"}${Math.abs(d)} kg`;
+    return { text: `${clip(c.title, 28)}: ${c.currentLoadKg} → ${c.targetLoadKg} kg × ${c.targetReps} (${delta})`, d };
+  });
   return new ImageResponse(
     (
       <div style={{
         width: "100%", height: "100%", display: "flex", flexDirection: "column",
-        background: "#0c0f14", color: "#eef2f7", padding: 64,
+        background: "#111110", color: "#f2f3ef", padding: 64,
         fontFamily: "sans-serif",
       }}>
         <div style={{ fontSize: 64, fontWeight: 700, letterSpacing: -2 }}>{headline}</div>
-        <div style={{ fontSize: 30, color: "#a7b4c4", marginTop: 16 }}>
+        <div style={{ fontSize: 30, color: "#b7bdb8", marginTop: 16 }}>
           Rules decide the loads. AI explains. You confirm every write.
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 44, gap: 14 }}>
           {lines.map((l, i) => (
-            <div key={i} style={{ fontSize: 32, color: "#3fb68b" }}>{l}</div>
+            <div key={i} style={{ fontSize: 32, color: l.d > 0 ? "#5fd3a5" : l.d < 0 ? "#f0c75e" : "#f2f3ef" }}>{l.text}</div>
           ))}
         </div>
-        <div style={{ marginTop: "auto", fontSize: 26, color: "#8296ab" }}>
-          LiftCoach AI for Hevy
+        <div style={{ marginTop: "auto", fontSize: 26, color: "#9aa39c" }}>
+          {report ? `${changes.length} exercises reviewed · ${up} progressing · ${hold} holding · ${down} deloading — LiftCoach AI for Hevy` : "LiftCoach AI for Hevy"}
         </div>
       </div>
     ),

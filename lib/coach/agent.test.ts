@@ -18,7 +18,10 @@ describe("adjustment agent", () => {
     expect(tools).toContain("get_history");
     expect(tools).toContain("search_templates");
     expect(tools).toContain("check_rules");
-    expect(r.steps.at(-1)!.detail).toMatch(/passes/);
+    expect(r.steps.map((s) => s.detail).join(" ")).toMatch(/passes/);
+    // LLM mocked down: fallback must be visible, never silent
+    expect(r.proposal!.noteSource).toBe("rules");
+    expect(r.steps.at(-1)!.tool).toBe("explain_note");
   });
 
   it("deload: every load -10% plate-rounded", async () => {

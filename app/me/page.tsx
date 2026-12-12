@@ -1,7 +1,7 @@
 import { currentUserId } from "@/lib/session";
 import { getAccessToken } from "@/lib/db";
 import { hevySource } from "@/lib/hevy";
-import { buildPlan } from "@/lib/coach/plan";
+import { planFrom } from "@/lib/coach/plan";
 import { cannedExplanation } from "@/lib/coach/explain";
 import AdjustBox from "@/components/AdjustBox";
 import ShareButton from "@/components/ShareButton";
@@ -31,13 +31,26 @@ export default async function Me() {
     );
   }
   const source = hevySource(token);
-  const [profile, workouts, routines] = await Promise.all([
-    source.getProfile(),
-    source.getWorkouts(8),
-    source.getRoutines(),
-  ]);
+  let profile, workouts, routines;
+  try {
+    [profile, workouts, routines] = await Promise.all([
+      source.getProfile(), source.getWorkouts(8), source.getRoutines(),
+    ]);
+  } catch {
+    return (
+      <main id="main">
+        <h1>Could not load your Hevy data</h1>
+        <p className="sub">Hevy did not answer just now. Nothing was changed — reload, or reconnect if it keeps happening.</p>
+        <div className="cta">
+          <a className="btn" href="/me">Reload my plan</a>
+          <a className="btn secondary" href="/api/auth/hevy">Reconnect Hevy</a>
+        </div>
+      </main>
+    );
+  }
   const coldStart = workouts.length < 3;
-  const changes = routines.length ? await buildPlan(source) : [];
+  // Plan from the already-fetched data — no second round of Hevy calls.
+  const changes = routines.length ? planFrom(workouts, routines) : [];
 
   return (
     <main id="main">

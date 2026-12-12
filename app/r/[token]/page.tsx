@@ -28,7 +28,7 @@ export default async function ReportPage(
   const report = await getShareReport(token).catch(() => null);
   if (!report) {
     return (
-      <main>
+      <main id="main">
         <h1>Report not found</h1>
         <p className="sub">This share link is invalid or expired.</p>
         <a className="btn" href="/">Try the LiftCoach demo</a>
@@ -36,7 +36,8 @@ export default async function ReportPage(
     );
   }
   return (
-    <main>
+    <main id="main">
+      <p className="eyebrow">LiftCoach AI · coach report</p>
       <h1>{report.username}&apos;s coach week</h1>
       <p className="sub">
         Week of {report.weekLabel} · {report.changes.length} planned changes ·
@@ -44,6 +45,10 @@ export default async function ReportPage(
         change. Read-only report.
       </p>
       <SummaryStrip changes={report.changes as PlanChange[]} />
+      {!report.changes.length && (
+        <div className="card empty-state"><h3>No planned changes this week</h3>
+        <p className="why">Every load holds — sometimes the right coaching call is to repeat and build reps.</p></div>
+      )}
       {report.changes.map((c, i) => (
         <div className="card" key={i}>
           <h3>

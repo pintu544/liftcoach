@@ -12,10 +12,10 @@ export default function StarterButton() {
       const data = await res.json();
       if (!res.ok) { setState("error"); setMsg(data.error ?? "Could not create starter routine."); return; }
       setState("done");
-    } catch { setState("error"); setMsg("Could not create starter routine."); }
+    } catch { setState("error"); setMsg("Could not reach Hevy."); }
   }
   if (state === "done") {
-    return <p className="why">Starter routine created in Hevy. <a href="/me" style={{ color: "var(--accent)" }}>Reload to see your plan</a>.</p>;
+    return <p className="why" role="status">Starter routine created in Hevy. <a href="/me" style={{ color: "var(--accent-text)" }}>Reload to see your plan</a>.</p>;
   }
   return (
     <span>
@@ -25,7 +25,7 @@ export default function StarterButton() {
       <span className="evidence" style={{ display: "block", marginTop: 8 }}>
         Squat, bench press and row at conservative starting loads. Only created when you click.
       </span>
-      {state === "error" && <span className="notice" style={{ display: "block" }}>{msg}</span>}
+      {state === "error" && <span className="notice" role="alert" style={{ display: "block" }}>{msg} Nothing was created — you can try again.</span>}
     </span>
   );
 }

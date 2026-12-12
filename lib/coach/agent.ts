@@ -33,6 +33,9 @@ export interface AgentResult {
   proposal: {
     summary: string;
     note: string;
+    /** "ai" = LLM sentence passed the invented-number guard;
+        "rules" = deterministic fallback shown when AI is down/rejected. */
+    noteSource: "ai" | "rules";
     changes: ProposalChange[];
     /** Full updated routines, ready for the confirm/apply flow. */
     routines: Routine[];
@@ -336,12 +339,20 @@ export async function runAdjustmentAgent(
     ? (aiNote.match(/\d+(?:\.\d+)?/g) ?? []).map(Number).filter((n) => !allowed.has(n))
     : [1];
 
+  const noteSource = aiNote && !invented.length ? "ai" : "rules";
+  steps.push({
+    tool: "explain_note",
+    detail: noteSource === "ai"
+      ? "AI explanation passed the invented-number check"
+      : "AI unavailable or rejected — showing the deterministic rules summary instead",
+  });
   return {
     intent,
     steps,
     proposal: {
       summary,
-      note: aiNote && !invented.length ? aiNote : summary,
+      note: noteSource === "ai" ? (aiNote as string) : summary,
+      noteSource,
       changes,
       routines: updated.filter((r) => changes.some((c) => c.routineId === r.id)),
       baseFingerprints: Object.fromEntries(

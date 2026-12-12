@@ -9,6 +9,7 @@ import { cannedExplanation } from "@/lib/coach/explain";
 import AdjustBox from "@/components/AdjustBox";
 import ShareButton from "@/components/ShareButton";
 import StarterButton from "@/components/StarterButton";
+import SiteFooter from "@/components/SiteFooter";
 import { DeltaChip, PlateStack, diffClass, SummaryStrip, stateLabel } from "@/components/PlanBits";
 import { Icon, PlateMark } from "@/components/Icons";
 import { BarbellIllustration } from "@/components/HeroVisual";
@@ -23,6 +24,7 @@ export default async function Me() {
         <h1>Connect Hevy</h1>
         <p className="sub">Sign in with Hevy to see your real plan.</p>
         <a className="btn" href="/api/auth/hevy"><Icon name="connect" size={17} /> Connect Hevy</a>
+        <SiteFooter />
       </main>
     );
   }
@@ -34,6 +36,7 @@ export default async function Me() {
         <h1>Session expired</h1>
         <p className="sub">Reconnect Hevy to continue.</p>
         <a className="btn" href="/api/auth/hevy"><Icon name="connect" size={17} /> Connect Hevy</a>
+        <SiteFooter />
       </main>
     );
   }
@@ -117,7 +120,7 @@ export default async function Me() {
           <ShareButton />
         </>
       )}
-      <footer><PlateMark size={22} /> LiftCoach AI — reasoning visible, you confirm every write.</footer>
+      <SiteFooter />
     </main>
   );
 }

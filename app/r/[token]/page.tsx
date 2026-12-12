@@ -8,6 +8,7 @@ import type { PlanChange } from "@/lib/coach/rules";
 import { DeltaChip, PlateStack, SummaryStrip, diffClass, stateLabel } from "@/components/PlanBits";
 import { Icon, PlateMark } from "@/components/Icons";
 import { BarbellIllustration } from "@/components/HeroVisual";
+import SiteFooter from "@/components/SiteFooter";
 
 export async function generateMetadata(
   { params }: { params: Promise<{ token: string }> },
@@ -75,7 +76,7 @@ export default async function ReportPage(
         <a className="btn" href="/"><Icon name="play" size={17} /> Try the demo</a>
         <a className="btn secondary" href="/api/auth/hevy"><Icon name="connect" size={17} /> Connect your Hevy</a>
       </div>
-      <footer><PlateMark size={22} /> LiftCoach AI — reasoning visible, you confirm every write.</footer>
+      <SiteFooter />
     </main>
   );
 }

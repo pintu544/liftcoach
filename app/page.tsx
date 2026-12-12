@@ -6,6 +6,7 @@ import { buildPlan } from "@/lib/coach/plan";
 import { cannedExplanation } from "@/lib/coach/explain";
 import AdjustBox from "@/components/AdjustBox";
 import ShareButton from "@/components/ShareButton";
+import SiteFooter from "@/components/SiteFooter";
 import { DeltaChip, PlateStack, diffClass, SummaryStrip, stateLabel } from "@/components/PlanBits";
 import { Icon, PlateMark } from "@/components/Icons";
 import { AppPreview, BarbellIllustration } from "@/components/HeroVisual";
@@ -107,10 +108,7 @@ export default async function Home() {
       </p>
       <ShareButton label="Share this demo coach report" />
 
-      <footer>
-        <PlateMark size={22} /> LiftCoach AI · Built for Hevy Labs · Demo data is sample data;
-        connect Hevy for your real plan.
-      </footer>
+<SiteFooter note="Built for Hevy Labs · Demo data is sample data; connect Hevy for your real plan." />
     </main>
   );
 }

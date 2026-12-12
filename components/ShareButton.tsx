@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Icon } from "@/components/Icons";
 
 export default function ShareButton({ label = "Share this week's coach report" }: { label?: string }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export default function ShareButton({ label = "Share this week's coach report" }
   return (
     <span>
       <button type="button" className="secondary" onClick={share} disabled={busy}>
-        {busy ? "Creating link…" : label}
+        <Icon name="share" size={16} /> {busy ? "Creating link…" : label}
       </button>
       {error && <span className="notice" role="alert" style={{ display: "block" }}>{error}</span>}
       {url && (

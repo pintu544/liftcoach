@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { diffClass } from "@/components/PlanBits";
+import { Icon, type IconName } from "@/components/Icons";
 
 // Operate surface: agent reasoning (tool steps), exact diff, confirm
 // control. Nothing applies without the explicit confirm click; undo is
@@ -19,7 +20,18 @@ interface Proposal {
 }
 interface FreshLine { exercise: string; before: string; after: string }
 type Phase = "idle" | "adjusting" | "applying" | "undoing";
-const QUICK = ["I only have 30 minutes", "No barbell today", "My shoulder hurts, swap overhead press", "Deload this week"];
+const QUICK: { label: string; icon: IconName }[] = [
+  { label: "I only have 30 minutes", icon: "clock" },
+  { label: "No barbell today", icon: "equipment" },
+  { label: "My shoulder hurts, swap overhead press", icon: "swap" },
+  { label: "Deload this week", icon: "trend-down" },
+];
+// Step-log tool icons: the trace reads at a glance, text stays primary.
+const TOOL_ICON: Record<string, IconName> = {
+  get_history: "history", search_templates: "search", check_rules: "shield",
+  derive_load: "scale", estimate_duration: "clock", identify_exercise: "dumbbell",
+  explain_note: "spark",
+};
 
 export default function AdjustBox({
   adjustEndpoint = "/api/demo/adjust",
@@ -118,7 +130,7 @@ export default function AdjustBox({
   const changeCount = proposal?.changes.length ?? 0;
   return (
     <section aria-label="Ask the coach to adjust" aria-busy={busy}>
-      <h2>Ask the coach to adjust</h2>
+      <h2 className="icon-heading"><Icon name="spark" size={22} /> Ask the coach to adjust</h2>
       <p className="sub" id="adjust-hint" style={{ marginTop: 0 }}>
         Swaps, time limits, equipment limits, deloads — the agent shows its
         steps, rules set every load, and nothing applies until you confirm.
@@ -131,12 +143,14 @@ export default function AdjustBox({
           placeholder='Try: "my shoulder hurts, swap overhead press"'
           onKeyDown={(e) => e.key === "Enter" && request.trim() && !busy && adjust()} />
         <button type="button" onClick={() => adjust()} disabled={busy || !request.trim()}>
-          {phase === "adjusting" ? "Thinking…" : "Adjust"}
+          <Icon name="spark" size={17} /> {phase === "adjusting" ? "Thinking…" : "Adjust"}
         </button>
       </div>
       <div className="chip-row" aria-label="Quick adjustment requests">
         {QUICK.map((q) => (
-          <button key={q} type="button" className="chip" disabled={busy} onClick={() => adjust(q)}>{q}</button>
+          <button key={q.label} type="button" className="chip" disabled={busy} onClick={() => adjust(q.label)}>
+            <Icon name={q.icon} size={16} /> {q.label}
+          </button>
         ))}
       </div>
       {phase === "adjusting" && (
@@ -149,13 +163,13 @@ export default function AdjustBox({
       {steps.length > 0 && (
         <ol className="steps" aria-label="Agent steps" aria-live="polite">
           {steps.map((s, i) => (
-            <li key={i}><span className="step-check" aria-hidden="true">✓</span><span className="tool">{s.tool}</span><span>{s.detail}</span></li>
+            <li key={i}><span className="step-check"><Icon name="check" size={15} /></span><span className="tool"><Icon name={TOOL_ICON[s.tool] ?? "spark"} size={13} /> {s.tool}</span><span>{s.detail}</span></li>
           ))}
         </ol>
       )}
       {message && (
         <div className="notice" role="alert">
-          <p>{message}</p>
+          <p><Icon name="alert" size={16} /> {message}</p>
           {freshDiff && freshDiff.length > 0 && (
             <ul className="fresh-diff">
               {freshDiff.map((l, i) => (
@@ -203,18 +217,18 @@ export default function AdjustBox({
           <div className="row apply-bar">
             <span className="apply-count">{changeCount} change{changeCount === 1 ? "" : "s"} · nothing written yet</span>
             <button type="button" onClick={apply} disabled={busy}>
-              {phase === "applying" ? "Writing…" : simulated ? "Confirm & apply (simulated in demo)" : "Confirm & write to Hevy"}
+              <Icon name="check" size={17} /> {phase === "applying" ? "Writing…" : simulated ? "Confirm & apply (simulated in demo)" : "Confirm & write to Hevy"}
             </button>
             <button type="button" className="secondary" disabled={busy}
               onClick={() => { setProposal(null); setMessage(null); }}>
-              Discard proposal
+              <Icon name="x" size={16} /> Discard proposal
             </button>
           </div>
         </div>
       )}
       {applied && (
         <div className="notice success" role="status" ref={successRef} tabIndex={-1}>
-          <p><strong>Done.</strong> Applied{simulated ? " (simulated — demo data only, nothing written to Hevy)" : " to Hevy"}:{" "}
+          <p><Icon name="check" size={17} /> <strong>Done.</strong> Applied{simulated ? " (simulated — demo data only, nothing written to Hevy)" : " to Hevy"}:{" "}
             {applied.map((a) => a.title).join(", ")}. Previous version snapshotted, so undo is one tap.</p>
           {undoConflict && (
             <div className="notice" role="alert">
@@ -231,7 +245,7 @@ export default function AdjustBox({
           )}
           <div className="row" style={{ marginBottom: 0 }}>
             <button type="button" className="secondary" onClick={() => undo()} disabled={busy}>
-              {phase === "undoing" ? "Undoing…" : "Undo this write"}
+              <Icon name="undo" size={16} /> {phase === "undoing" ? "Undoing…" : "Undo this write"}
             </button>
           </div>
         </div>

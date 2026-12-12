@@ -31,7 +31,17 @@ export default async function OgImage(
         background: "#111110", color: "#f2f3ef", padding: 64,
         fontFamily: "sans-serif",
       }}>
-        <div style={{ fontSize: 64, fontWeight: 700, letterSpacing: -2 }}>{headline}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
+          <div style={{ width: 104, height: 104, borderRadius: "50%", border: "8px solid #4a514d", background: "#1a1b1a", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ width: 68, height: 68, borderRadius: "50%", border: "6px solid #333936", background: "#222423", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div style={{ width: 18, height: 18, borderRadius: "50%", background: "#ff7a1a" }} />
+            </div>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: 4, color: "#ffa25e" }}>LIFTCOACH AI · COACH REPORT</div>
+            <div style={{ fontSize: 64, fontWeight: 700, letterSpacing: -2 }}>{headline}</div>
+          </div>
+        </div>
         <div style={{ fontSize: 30, color: "#b7bdb8", marginTop: 16 }}>
           Rules decide the loads. AI explains. You confirm every write.
         </div>

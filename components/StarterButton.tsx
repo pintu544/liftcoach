@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Icon } from "@/components/Icons";
 
 // Explicit-consent starter routine creation. Never auto-creates.
 export default function StarterButton() {
@@ -15,12 +16,12 @@ export default function StarterButton() {
     } catch { setState("error"); setMsg("Could not reach Hevy."); }
   }
   if (state === "done") {
-    return <p className="why" role="status">Starter routine created in Hevy. <a href="/me" style={{ color: "var(--accent-text)" }}>Reload to see your plan</a>.</p>;
+    return <p className="why" role="status"><Icon name="check" size={16} /> Starter routine created in Hevy. <a href="/me" style={{ color: "var(--accent-text)" }}>Reload to see your plan</a>.</p>;
   }
   return (
     <span>
       <button type="button" onClick={create} disabled={state === "busy"}>
-        {state === "busy" ? "Creating…" : "Create my starter routine in Hevy"}
+        <Icon name="dumbbell" size={17} /> {state === "busy" ? "Creating…" : "Create my starter routine in Hevy"}
       </button>
       <span className="evidence" style={{ display: "block", marginTop: 8 }}>
         Squat, bench press and row at conservative starting loads. Only created when you click.

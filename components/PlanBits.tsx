@@ -2,6 +2,7 @@
 // summary-first tiering, signed delta chips (meaning never colour-only),
 // plate stack as data for barbell loads.
 import type { PlanChange } from "@/lib/coach/rules";
+import { Icon } from "./Icons";
 
 export function stateLabel(state: string): string {
   return state.replace(/-/g, " ");
@@ -14,9 +15,10 @@ export function diffClass(from: number, to: number): string {
 
 export function DeltaChip({ from, to }: { from: number; to: number }) {
   const d = Math.round((to - from) * 10) / 10;
-  if (d === 0) return <span className="delta hold">hold</span>;
+  if (d === 0) return <span className="delta hold"><Icon name="pause" size={12} /> hold</span>;
   return (
     <span className={`delta ${d > 0 ? "up" : "down"}`}>
+      <Icon name={d > 0 ? "arrow-up" : "arrow-down"} size={12} />
       {d > 0 ? "+" : "−"}{Math.abs(d)} kg
     </span>
   );
@@ -41,9 +43,11 @@ export function PlateStack({ title, loadKg }: { title: string; loadKg: number })
   return (
     <p className="plate-stack" aria-label={`Per side plates: ${plates.join(", ")} kilograms, on a 20 kilogram bar`}>
       <span aria-hidden="true" className="plate-stack-glyphs">
+        <span className="mini-bar" />
         {plates.map((p, i) => (
-          <span key={i} className="mini-plate" style={{ height: `${14 + p}px` }}>{p}</span>
+          <span key={i} className={`mini-plate${p >= 20 ? " heavy" : ""}`} style={{ height: `${16 + p * 1.15}px` }}>{p}</span>
         ))}
+        <span className="mini-collar" />
       </span>
       <span>per side: {plates.join(" + ")} <span className="unit">(20 kg bar)</span></span>
     </p>
@@ -57,10 +61,10 @@ export function SummaryStrip({ changes }: { changes: PlanChange[] }) {
   const hold = changes.length - up - down;
   return (
     <div className="summary-strip" aria-label="Plan summary">
-      <div><strong>{changes.length}</strong><span>exercises reviewed</span></div>
-      <div><strong className="up">{up}</strong><span>progressing</span></div>
-      <div><strong>{hold}</strong><span>holding</span></div>
-      <div><strong className="down">{down}</strong><span>deloading</span></div>
+      <div><strong>{changes.length}</strong><span><Icon name="dumbbell" size={14} /> exercises reviewed</span></div>
+      <div><strong className="up">{up}</strong><span><Icon name="trend-up" size={14} /> progressing</span></div>
+      <div><strong>{hold}</strong><span><Icon name="pause" size={14} /> holding</span></div>
+      <div><strong className="down">{down}</strong><span><Icon name="trend-down" size={14} /> deloading</span></div>
     </div>
   );
 }

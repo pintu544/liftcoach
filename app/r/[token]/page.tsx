@@ -3,6 +3,8 @@ import { getShareReport } from "@/lib/db";
 import { cannedExplanation } from "@/lib/coach/explain";
 import type { PlanChange } from "@/lib/coach/rules";
 import { DeltaChip, PlateStack, SummaryStrip, diffClass, stateLabel } from "@/components/PlanBits";
+import { Icon, PlateMark } from "@/components/Icons";
+import { BarbellIllustration } from "@/components/HeroVisual";
 
 export async function generateMetadata(
   { params }: { params: Promise<{ token: string }> },
@@ -31,13 +33,13 @@ export default async function ReportPage(
       <main id="main">
         <h1>Report not found</h1>
         <p className="sub">This share link is invalid or expired.</p>
-        <a className="btn" href="/">Try the LiftCoach demo</a>
+        <a className="btn" href="/"><Icon name="play" size={17} /> Try the LiftCoach demo</a>
       </main>
     );
   }
   return (
     <main id="main">
-      <p className="eyebrow">LiftCoach AI · coach report</p>
+      <p className="eyebrow brand-row"><PlateMark size={30} /> LiftCoach AI · coach report</p>
       <h1>{report.username}&apos;s coach week</h1>
       <p className="sub">
         Week of {report.weekLabel} · {report.changes.length} planned changes ·
@@ -46,7 +48,7 @@ export default async function ReportPage(
       </p>
       <SummaryStrip changes={report.changes as PlanChange[]} />
       {!report.changes.length && (
-        <div className="card empty-state"><h3>No planned changes this week</h3>
+        <div className="card empty-state"><BarbellIllustration loadKg={60} title="This week" compact /><h3>No planned changes this week</h3>
         <p className="why">Every load holds — sometimes the right coaching call is to repeat and build reps.</p></div>
       )}
       {report.changes.map((c, i) => (
@@ -66,10 +68,10 @@ export default async function ReportPage(
         </div>
       ))}
       <div className="cta" style={{ marginTop: 28 }}>
-        <a className="btn" href="/">Try the demo</a>
-        <a className="btn secondary" href="/api/auth/hevy">Connect your Hevy</a>
+        <a className="btn" href="/"><Icon name="play" size={17} /> Try the demo</a>
+        <a className="btn secondary" href="/api/auth/hevy"><Icon name="connect" size={17} /> Connect your Hevy</a>
       </div>
-      <footer>LiftCoach AI — reasoning visible, you confirm every write.</footer>
+      <footer><PlateMark size={22} /> LiftCoach AI — reasoning visible, you confirm every write.</footer>
     </main>
   );
 }

@@ -53,4 +53,6 @@ export interface CoachDataSource {
   getTemplates(): Promise<ExerciseTemplate[]>;
   /** Demo simulates; real client updates in place (Task 7). */
   applyRoutine(routine: Routine): Promise<{ ok: boolean; simulated: boolean }>;
+  /** Create a routine (starter routine, explicit consent only). */
+  createRoutine?(routine: Routine): Promise<{ ok: boolean; simulated: boolean; id?: string }>;
 }

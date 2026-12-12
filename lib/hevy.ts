@@ -1,3 +1,4 @@
+import { toHevyPayload } from "./coach/apply";
 import type {
   CoachDataSource,
   ExerciseTemplate,
@@ -128,8 +129,31 @@ export function hevySource(accessToken: string): CoachDataSource {
 
     getTemplates: templates,
 
-    async applyRoutine() {
-      throw new Error("Hevy write-back lands in Task 7");
+    async applyRoutine(routine: Routine) {
+      const res = await fetch(`${HEVY_API}/v1/routines/${routine.id}`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(toHevyPayload(routine)),
+      });
+      if (!res.ok) throw new Error(`Hevy API ${res.status} updating routine`);
+      return { ok: true, simulated: false };
+    },
+
+    async createRoutine(routine: Routine) {
+      const res = await fetch(`${HEVY_API}/v1/routines`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(toHevyPayload(routine)),
+      });
+      if (!res.ok) throw new Error(`Hevy API ${res.status} creating routine`);
+      const data = await res.json().catch(() => ({}));
+      return { ok: true, simulated: false, id: data?.routine?.id ?? data?.id };
     },
   };
 }

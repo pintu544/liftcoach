@@ -137,6 +137,9 @@ const TEMPLATES: ExerciseTemplate[] = [
   { id: "row", title: "Barbell Row", muscleGroup: "back", equipment: "barbell" },
   { id: "lat-pulldown", title: "Lat Pulldown", muscleGroup: "back", equipment: "cable" },
   { id: "rdl", title: "Romanian Deadlift", muscleGroup: "hamstrings", equipment: "barbell" },
+  { id: "leg-curl", title: "Lying Leg Curl", muscleGroup: "hamstrings", equipment: "machine" },
+  { id: "seated-row", title: "Seated Cable Row", muscleGroup: "back", equipment: "cable" },
+  { id: "db-rdl", title: "Dumbbell Romanian Deadlift", muscleGroup: "hamstrings", equipment: "dumbbell" },
 ];
 
 export const demoSource: CoachDataSource = {
@@ -154,5 +157,8 @@ export const demoSource: CoachDataSource = {
   },
   async applyRoutine() {
     return { ok: true, simulated: true };
+  },
+  async createRoutine() {
+    return { ok: true, simulated: true, id: "demo-starter" };
   },
 };

@@ -2,91 +2,159 @@
 
 import { useState } from "react";
 
+// Operate surface: agent reasoning (tool steps), exact diff, and the
+// confirm control legible at a glance. Nothing applies without the
+// explicit confirm click; undo is one action after apply.
+
+interface Step { tool: string; detail: string }
+interface Change {
+  routineId: string; routineTitle: string; fromTitle: string; toTitle: string;
+  fromLoadKg: number; toLoadKg: number; reps: number; sets: number; reason: string;
+}
 interface Proposal {
-  from: string;
-  to: string;
-  loadKg: number;
-  reps: number;
-  basedOn: string;
-  note: string;
+  summary: string; note: string; changes: Change[];
+  routines: unknown[]; baseFingerprints: Record<string, string>;
 }
 
-export default function AdjustBox() {
+export default function AdjustBox({
+  adjustEndpoint = "/api/demo/adjust",
+  applyEndpoint = "/api/demo/apply",
+  undoEndpoint,
+  simulated = true,
+}: {
+  adjustEndpoint?: string;
+  applyEndpoint?: string;
+  undoEndpoint?: string;
+  simulated?: boolean;
+}) {
   const [request, setRequest] = useState("");
-  const [steps, setSteps] = useState<string[]>([]);
+  const [steps, setSteps] = useState<Step[]>([]);
   const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [applied, setApplied] = useState(false);
+  const [applied, setApplied] = useState<{ routineId: string; title: string }[] | null>(null);
+  const [undone, setUndone] = useState(false);
 
   async function adjust() {
-    setBusy(true);
-    setProposal(null);
-    setSteps([]);
+    setBusy(true); setProposal(null); setSteps([]); setMessage(null); setApplied(null); setUndone(false);
     try {
-      const res = await fetch("/api/demo/adjust", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      const res = await fetch(adjustEndpoint, {
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ request }),
       });
       const data = await res.json();
-      setSteps(data.steps ?? [data.error ?? "Something went wrong."]);
+      setSteps(data.steps ?? []);
       setProposal(data.proposal ?? null);
-    } finally {
-      setBusy(false);
-    }
+      setMessage(data.message ?? data.error ?? null);
+    } catch {
+      setMessage("Could not reach the coach. Check your connection and try again.");
+    } finally { setBusy(false); }
   }
 
   async function apply() {
+    if (!proposal) return;
+    setBusy(true); setMessage(null);
+    try {
+      const res = await fetch(applyEndpoint, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ routines: proposal.routines, baseFingerprints: proposal.baseFingerprints }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setMessage(data.error ?? "Apply failed. Nothing was written."); return; }
+      setApplied(data.applied.map((a: { routineId: string; title: string }) => ({ routineId: a.routineId, title: a.title })));
+    } catch {
+      setMessage("Apply failed. Nothing was written.");
+    } finally { setBusy(false); }
+  }
+
+  async function undo() {
+    if (!applied?.length) return;
     setBusy(true);
     try {
-      await fetch("/api/demo/apply", { method: "POST" });
-      setApplied(true);
-    } finally {
-      setBusy(false);
-    }
+      if (undoEndpoint) {
+        for (const a of applied) {
+          const res = await fetch(undoEndpoint, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ routineId: a.routineId }),
+          });
+          const data = await res.json();
+          if (!res.ok) { setMessage(data.warning ?? data.error ?? "Undo failed."); return; }
+        }
+      }
+      setUndone(true); setApplied(null);
+    } finally { setBusy(false); }
   }
 
   return (
-    <section>
+    <section aria-label="Ask the coach to adjust">
       <h2>Ask the coach to adjust</h2>
+      <p className="sub" style={{ marginTop: 0 }}>
+        Swaps, time limits, equipment limits, deloads — the agent shows its
+        steps, rules set every load, and nothing applies until you confirm.
+      </p>
       <div className="row">
         <input
-          type="text"
-          value={request}
+          type="text" value={request} aria-label="Adjustment request"
           onChange={(e) => setRequest(e.target.value)}
           placeholder='Try: "my shoulder hurts, swap overhead press"'
-          onKeyDown={(e) => e.key === "Enter" && adjust()}
+          onKeyDown={(e) => e.key === "Enter" && request.trim() && adjust()}
         />
         <button onClick={adjust} disabled={busy || !request.trim()}>
           {busy ? "Thinking…" : "Adjust"}
         </button>
       </div>
+
       {steps.length > 0 && (
-        <ol className="steps">
+        <ol className="steps" aria-label="Agent steps">
           {steps.map((s, i) => (
-            <li key={i}>{s}</li>
+            <li key={i}><span className="tool">{s.tool}</span><span>{s.detail}</span></li>
           ))}
         </ol>
       )}
-      {proposal && (
+      {message && <div className="notice" role="status">{message}</div>}
+
+      {proposal && !applied && (
         <div className="card" style={{ marginTop: 16 }}>
-          <h3>
-            {proposal.from} → {proposal.to}
-            <span className="diff">
-              <span className="to">
-                {proposal.loadKg} kg × {proposal.reps}
-              </span>
-            </span>
-          </h3>
+          <h3>Proposal — review before anything changes</h3>
           <p className="why">{proposal.note}</p>
-          <p className="evidence">Load derived from: {proposal.basedOn}. Nothing applies until you confirm.</p>
+          <table className="changes">
+            <thead><tr><th>Routine</th><th>Change</th><th>Load</th><th>Why</th></tr></thead>
+            <tbody>
+              {proposal.changes.map((c, i) => (
+                <tr key={i}>
+                  <td>{c.routineTitle}</td>
+                  <td>{c.fromTitle === c.toTitle ? c.toTitle : `${c.fromTitle} → ${c.toTitle}`}</td>
+                  <td className="diff">
+                    <span className="from">{c.fromLoadKg} kg</span>{" → "}
+                    <span className="to">{c.toLoadKg} kg × {c.reps}</span>
+                    <br /><span className="evidence">{c.sets} sets</span>
+                  </td>
+                  <td className="evidence">{c.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="row">
+            <button onClick={apply} disabled={busy}>
+              {simulated ? "Confirm & apply (simulated in demo)" : "Confirm & write to Hevy"}
+            </button>
+            <button className="secondary" onClick={() => setProposal(null)} disabled={busy}>
+              Discard proposal
+            </button>
+          </div>
         </div>
       )}
-      <div className="row">
-        <button onClick={apply} disabled={busy || applied}>
-          {applied ? "Applied (simulated in demo)" : "Confirm & apply plan to Hevy"}
-        </button>
-      </div>
+
+      {applied && (
+        <div className="notice success" role="status">
+          Applied{simulated ? " (simulated — demo data only)" : " to Hevy"}:{" "}
+          {applied.map((a) => a.title).join(", ")}. Previous version snapshotted.
+          <div className="row" style={{ marginBottom: 0 }}>
+            <button className="secondary" onClick={undo} disabled={busy}>Undo</button>
+          </div>
+        </div>
+      )}
+      {undone && <div className="notice success" role="status">Undone — previous routine restored.</div>}
     </section>
   );
 }

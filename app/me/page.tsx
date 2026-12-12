@@ -1,25 +1,15 @@
-import { cookies } from "next/headers";
-import { createHmac, timingSafeEqual } from "crypto";
+import { currentUserId } from "@/lib/session";
 import { getAccessToken } from "@/lib/db";
 import { hevySource } from "@/lib/hevy";
 import { buildPlan } from "@/lib/coach/plan";
 import { cannedExplanation } from "@/lib/coach/explain";
+import AdjustBox from "@/components/AdjustBox";
+import ShareButton from "@/components/ShareButton";
+import StarterButton from "@/components/StarterButton";
 
-function sessionUserId(value: string | undefined): number | null {
-  if (!value) return null;
-  const [id, sig] = value.split(".");
-  const expected = createHmac("sha256", process.env.SESSION_SECRET ?? "")
-    .update(id)
-    .digest("hex");
-  if (!sig || sig.length !== expected.length) return null;
-  return timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
-    ? Number(id)
-    : null;
-}
-
+// Operate surface: scanable plan, exact diffs, agent steps, confirm.
 export default async function Me() {
-  const jar = await cookies();
-  const userId = sessionUserId(jar.get("liftcoach_session")?.value);
+  const userId = await currentUserId();
   if (!userId) {
     return (
       <main>
@@ -55,21 +45,25 @@ export default async function Me() {
         {workouts.length} workouts in the last 8 weeks · {routines.length} routines
         {coldStart && " · cold start: starter plan from your routines"}
       </p>
+
       {!routines.length && (
         <div className="card">
           <h3>No routines yet</h3>
           <p className="why">
-            Create a routine in Hevy (or confirm here to create a starter
-            routine) and LiftCoach will plan your progression.
+            LiftCoach needs a routine to plan progression against. Create the
+            starter routine below, or make your own in Hevy — either way you
+            reach a real diff in about two minutes.
           </p>
+          <div className="row"><StarterButton /></div>
         </div>
       )}
+
       {changes.map((c) => (
         <div className="card" key={`${c.routineId}-${c.exerciseId}`}>
           <h3>
             <span>
               {c.title} <span className="badge">{c.routineTitle}</span>{" "}
-              <span className="badge">{c.state}</span>
+              <span className={`badge state-${c.state}`}>{c.state}</span>
             </span>
             <span className="diff">
               <span className="from">{c.currentLoadKg} kg</span>{" → "}
@@ -80,6 +74,23 @@ export default async function Me() {
           <p className="evidence">Data: {c.evidence}</p>
         </div>
       ))}
+
+      {routines.length > 0 && (
+        <AdjustBox
+          adjustEndpoint="/api/me/adjust"
+          applyEndpoint="/api/me/apply"
+          undoEndpoint="/api/me/undo"
+          simulated={false}
+        />
+      )}
+
+      {changes.length > 0 && (
+        <>
+          <h2>Share the week</h2>
+          <ShareButton />
+        </>
+      )}
+      <footer>LiftCoach AI — reasoning visible, you confirm every write.</footer>
     </main>
   );
 }

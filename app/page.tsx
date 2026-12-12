@@ -2,23 +2,38 @@ import { demoSource } from "@/lib/demo";
 import { buildPlan } from "@/lib/coach/plan";
 import { cannedExplanation } from "@/lib/coach/explain";
 import AdjustBox from "@/components/AdjustBox";
+import ShareButton from "@/components/ShareButton";
 
-// Demo is the front door: server-rendered plan + diff, no sign-in.
-// Explanations render instantly from code-injected numbers; live AI
-// runs in the adjust flow below.
+// Persuade surface, demo as front door: the plan below is live on
+// sample data, no sign-in. Reasoning visible, user confirms writes.
 export default async function Home() {
   const changes = await buildPlan(demoSource);
   return (
     <main>
-      <h1>LiftCoach AI</h1>
+      <h1>LiftCoach AI <span className="thin">for Hevy</span></h1>
       <p className="sub">
-        Your Hevy coach: reads 8 weeks of training, detects plateaus, computes
-        next week with deterministic rules, explains every change — and writes
-        it back only when you confirm. This is a live demo on sample data.
+        Reads 8 weeks of your training, detects plateaus, computes next week
+        with deterministic rules, explains every change — and writes it back
+        into Hevy only when you confirm. This page is a live demo on sample data.
       </p>
       <div className="cta">
         <a className="btn" href="#plan">Try the demo</a>
         <a className="btn secondary" href="/api/auth/hevy">Connect Hevy</a>
+      </div>
+
+      <div className="proof" aria-label="How LiftCoach works">
+        <div>
+          <strong>Rules decide the loads</strong>
+          <span>Double progression, plateau hold-then-deload, missed-week repeat. The AI never invents a weight.</span>
+        </div>
+        <div>
+          <strong>Reasoning you can audit</strong>
+          <span>Every change shows the data seen, the rule applied, and the exact numbers — next to the diff.</span>
+        </div>
+        <div>
+          <strong>You confirm every write</strong>
+          <span>Before/after diff, stale-write guard, snapshot and one-action undo. Nothing changes silently.</span>
+        </div>
       </div>
 
       <h2 id="plan">Next week&apos;s plan — before / after</h2>
@@ -27,13 +42,11 @@ export default async function Home() {
           <h3>
             <span>
               {c.title} <span className="badge">{c.routineTitle}</span>{" "}
-              <span className="badge">{c.state}</span>
+              <span className={`badge state-${c.state}`}>{c.state}</span>
             </span>
             <span className="diff">
               <span className="from">{c.currentLoadKg} kg</span>{" → "}
-              <span className="to">
-                {c.targetLoadKg} kg × {c.targetReps}
-              </span>
+              <span className="to">{c.targetLoadKg} kg × {c.targetReps}</span>
             </span>
           </h3>
           <p className="why">{cannedExplanation(c)}</p>
@@ -42,6 +55,18 @@ export default async function Home() {
       ))}
 
       <AdjustBox />
+
+      <h2>Share the week</h2>
+      <p className="sub" style={{ marginTop: 0 }}>
+        A read-only coach report link with a social preview — send it to your
+        training partner or post your progress.
+      </p>
+      <ShareButton label="Share this demo coach report" />
+
+      <footer>
+        LiftCoach AI · Built for Hevy Labs · Demo data is sample data;
+        connect Hevy for your real plan.
+      </footer>
     </main>
   );
 }

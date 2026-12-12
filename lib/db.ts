@@ -108,3 +108,94 @@ export async function getAccessToken(userId: number): Promise<string | null> {
   const rows = await q`SELECT access_token_enc FROM liftcoach_hevy_tokens WHERE user_id = ${userId}`;
   return rows.length ? decrypt(rows[0].access_token_enc as string) : null;
 }
+
+// --- Task 7/8: snapshots, undo, share reports ---------------------------
+
+export interface Snapshot {
+  id: number;
+  routineId: string;
+  before: unknown;
+  afterFingerprint: string;
+  createdAt: string;
+}
+
+export async function saveSnapshot(
+  userId: number,
+  routineId: string,
+  before: unknown,
+  afterFingerprint: string,
+): Promise<number> {
+  await ensureSchema();
+  const q = sql();
+  const rows = await q`
+    INSERT INTO liftcoach_routine_versions (user_id, routine_id, snapshot_json)
+    VALUES (${userId}, ${routineId}, ${JSON.stringify({ before, afterFingerprint })}::jsonb)
+    RETURNING id`;
+  return rows[0].id as number;
+}
+
+export async function latestSnapshot(
+  userId: number,
+  routineId: string,
+): Promise<Snapshot | null> {
+  await ensureSchema();
+  const q = sql();
+  const rows = await q`
+    SELECT id, routine_id, snapshot_json, created_at
+    FROM liftcoach_routine_versions
+    WHERE user_id = ${userId} AND routine_id = ${routineId}
+    ORDER BY id DESC LIMIT 1`;
+  if (!rows.length) return null;
+  const snap = rows[0].snapshot_json as { before: unknown; afterFingerprint: string };
+  return {
+    id: rows[0].id as number,
+    routineId: rows[0].routine_id as string,
+    before: snap.before,
+    afterFingerprint: snap.afterFingerprint,
+    createdAt: String(rows[0].created_at),
+  };
+}
+
+export interface ShareReport {
+  username: string;
+  weekLabel: string;
+  changes: {
+    title: string;
+    routineTitle: string;
+    state: string;
+    currentLoadKg: number;
+    targetLoadKg: number;
+    targetReps: number;
+    evidence: string;
+    rule: string;
+  }[];
+}
+
+export async function createShareReport(
+  userId: number | null,
+  report: ShareReport,
+): Promise<string> {
+  await ensureSchema();
+  const q = sql();
+  const planRows = await q`
+    INSERT INTO liftcoach_plans (user_id, week_start, diff_json, status)
+    VALUES (${userId}, CURRENT_DATE, ${JSON.stringify(report)}::jsonb, 'shared')
+    RETURNING id`;
+  const token = randomBytes(12).toString("base64url");
+  await q`
+    INSERT INTO liftcoach_share_reports (user_id, token, plan_id)
+    VALUES (${userId}, ${token}, ${planRows[0].id})`;
+  return token;
+}
+
+export async function getShareReport(token: string): Promise<ShareReport | null> {
+  await ensureSchema();
+  const q = sql();
+  const rows = await q`
+    SELECT p.diff_json AS report
+    FROM liftcoach_share_reports s
+    JOIN liftcoach_plans p ON p.id = s.plan_id
+    WHERE s.token = ${token}
+    LIMIT 1`;
+  return rows.length ? (rows[0].report as ShareReport) : null;
+}

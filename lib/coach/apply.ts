@@ -7,6 +7,8 @@ import type { Routine } from "../types";
 export interface HevyRoutinePayload {
   routine: {
     title: string;
+    folder_id: number | null;
+    notes: string;
     exercises: {
       exercise_template_id: string;
       superset_id: number | null;
@@ -16,7 +18,7 @@ export interface HevyRoutinePayload {
         type: string;
         weight_kg: number;
         reps: number;
-        rpe: number | null;
+        rep_range: { start: number; end: number };
       }[];
     }[];
   };
@@ -26,6 +28,8 @@ export function toHevyPayload(routine: Routine): HevyRoutinePayload {
   return {
     routine: {
       title: routine.title,
+      folder_id: null,
+      notes: "Updated by LiftCoach AI — reasoning shown in app, confirmed by you.",
       exercises: routine.exercises.map((e) => ({
         exercise_template_id: e.exerciseId,
         superset_id: e.supersetId,
@@ -35,7 +39,7 @@ export function toHevyPayload(routine: Routine): HevyRoutinePayload {
           type: s.type ?? "normal",
           weight_kg: s.weightKg,
           reps: s.reps,
-          rpe: s.rpe ?? null,
+          rep_range: { start: e.repRange[0], end: e.repRange[1] },
         })),
       })),
     },
@@ -63,7 +67,7 @@ export function fromHevyPayload(
         weightKg: s.weight_kg,
         reps: s.reps,
         type: s.type as "warmup" | "normal" | "dropset" | "failure",
-        rpe: s.rpe,
+        rpe: null,
       })),
     })),
   };

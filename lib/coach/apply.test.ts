@@ -14,28 +14,29 @@ const routine: Routine = {
       supersetId: 1, notes: "pause at chest", restSeconds: 150, repRange: [6, 8],
       sets: [
         { weightKg: 40, reps: 10, type: "warmup", rpe: null },
-        { weightKg: 60, reps: 8, type: "normal", rpe: 8 },
-        { weightKg: 60, reps: 7, type: "normal", rpe: 9 },
+        { weightKg: 60, reps: 8, type: "normal", rpe: null },
+        { weightKg: 60, reps: 7, type: "normal", rpe: null },
         { weightKg: 50, reps: 12, type: "dropset", rpe: null },
       ],
     },
     {
       exerciseId: "fly", title: "Cable Fly", muscleGroup: "chest",
       supersetId: 1, notes: "", restSeconds: null, repRange: [10, 15],
-      sets: [{ weightKg: 15, reps: 15, type: "failure", rpe: 10 }],
+      sets: [{ weightKg: 15, reps: 15, type: "failure", rpe: null }],
     },
   ],
 };
 
 describe("round-trip preservation", () => {
-  it("payload carries supersets, notes, rest, set types, RPE", () => {
+  it("payload carries supersets, notes, rest, set types, rep_range (no rpe — Hevy routine sets reject it)", () => {
     const p = toHevyPayload(routine);
     expect(p.routine.exercises[0].superset_id).toBe(1);
     expect(p.routine.exercises[0].notes).toBe("pause at chest");
     expect(p.routine.exercises[0].rest_seconds).toBe(150);
     expect(p.routine.exercises[0].sets.map((s) => s.type))
       .toEqual(["warmup", "normal", "normal", "dropset"]);
-    expect(p.routine.exercises[0].sets[1].rpe).toBe(8);
+    expect(p.routine.exercises[0].sets[1].rep_range).toEqual({ start: 6, end: 8 });
+    expect(JSON.stringify(p)).not.toContain('"rpe"');
     expect(p.routine.exercises[1].rest_seconds).toBeNull();
   });
 

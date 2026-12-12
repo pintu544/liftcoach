@@ -13,21 +13,21 @@ export function ensureSchema(): Promise<void> {
   if (!schemaReady) {
     const q = sql();
     schemaReady = (async () => {
-      await q`CREATE TABLE IF NOT EXISTS users (
+      await q`CREATE TABLE IF NOT EXISTS liftcoach_users (
         id SERIAL PRIMARY KEY,
         hevy_user_id TEXT UNIQUE NOT NULL,
         username TEXT,
         created_at TIMESTAMPTZ DEFAULT now()
       )`;
-      await q`CREATE TABLE IF NOT EXISTS hevy_tokens (
-        user_id INT PRIMARY KEY REFERENCES users(id),
+      await q`CREATE TABLE IF NOT EXISTS liftcoach_hevy_tokens (
+        user_id INT PRIMARY KEY REFERENCES liftcoach_users(id),
         access_token_enc TEXT NOT NULL,
         refresh_token_enc TEXT,
         expires_at TIMESTAMPTZ
       )`;
-      await q`CREATE TABLE IF NOT EXISTS plans (
+      await q`CREATE TABLE IF NOT EXISTS liftcoach_plans (
         id SERIAL PRIMARY KEY,
-        user_id INT REFERENCES users(id),
+        user_id INT REFERENCES liftcoach_users(id),
         week_start DATE,
         routine_ids TEXT,
         diff_json JSONB,
@@ -35,18 +35,18 @@ export function ensureSchema(): Promise<void> {
         status TEXT DEFAULT 'proposed',
         created_at TIMESTAMPTZ DEFAULT now()
       )`;
-      await q`CREATE TABLE IF NOT EXISTS routine_versions (
+      await q`CREATE TABLE IF NOT EXISTS liftcoach_routine_versions (
         id SERIAL PRIMARY KEY,
-        user_id INT REFERENCES users(id),
+        user_id INT REFERENCES liftcoach_users(id),
         routine_id TEXT,
         snapshot_json JSONB,
         created_at TIMESTAMPTZ DEFAULT now()
       )`;
-      await q`CREATE TABLE IF NOT EXISTS share_reports (
+      await q`CREATE TABLE IF NOT EXISTS liftcoach_share_reports (
         id SERIAL PRIMARY KEY,
-        user_id INT REFERENCES users(id),
+        user_id INT REFERENCES liftcoach_users(id),
         token TEXT UNIQUE,
-        plan_id INT REFERENCES plans(id),
+        plan_id INT REFERENCES liftcoach_plans(id),
         created_at TIMESTAMPTZ DEFAULT now()
       )`;
     })();
@@ -84,7 +84,7 @@ export async function upsertUserWithTokens(
   await ensureSchema();
   const q = sql();
   const rows = await q`
-    INSERT INTO users (hevy_user_id, username) VALUES (${hevyUserId}, ${username})
+    INSERT INTO liftcoach_users (hevy_user_id, username) VALUES (${hevyUserId}, ${username})
     ON CONFLICT (hevy_user_id) DO UPDATE SET username = EXCLUDED.username
     RETURNING id`;
   const userId = rows[0].id as number;
@@ -92,7 +92,7 @@ export async function upsertUserWithTokens(
     ? new Date(Date.now() + expiresInSec * 1000).toISOString()
     : null;
   await q`
-    INSERT INTO hevy_tokens (user_id, access_token_enc, refresh_token_enc, expires_at)
+    INSERT INTO liftcoach_hevy_tokens (user_id, access_token_enc, refresh_token_enc, expires_at)
     VALUES (${userId}, ${encrypt(accessToken)},
             ${refreshToken ? encrypt(refreshToken) : null}, ${expiresAt})
     ON CONFLICT (user_id) DO UPDATE SET
@@ -105,6 +105,6 @@ export async function upsertUserWithTokens(
 export async function getAccessToken(userId: number): Promise<string | null> {
   await ensureSchema();
   const q = sql();
-  const rows = await q`SELECT access_token_enc FROM hevy_tokens WHERE user_id = ${userId}`;
+  const rows = await q`SELECT access_token_enc FROM liftcoach_hevy_tokens WHERE user_id = ${userId}`;
   return rows.length ? decrypt(rows[0].access_token_enc as string) : null;
 }

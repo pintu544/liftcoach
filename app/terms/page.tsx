@@ -16,7 +16,7 @@ export default function Terms() {
 
       <h2 className="icon-heading"><Icon name="dumbbell" size={22} /> What LiftCoach AI is</h2>
       <p className="sub">
-        LiftCoach AI is an entry in the Hevy Labs programme, built by Pintu Kumar. It reads your
+        LiftCoach AI is an entry in the Hevy Labs programme, built by the maintainer. It reads your
         Hevy training history, computes next week&apos;s loads with deterministic coaching rules
         (double progression, plateau hold-then-deload, missed-week repeat, plate rounding), and
         uses AI to explain each change and handle adjustment requests such as swaps, time limits,
@@ -71,7 +71,7 @@ export default function Terms() {
 
       <h2 className="icon-heading"><Icon name="connect" size={22} /> Contact</h2>
       <p className="sub">
-        Questions about these terms: <a href="mailto:pksharmagh4@gmail.com">pksharmagh4@gmail.com</a>.
+        Questions about these terms: the app operator.
         See also the <a href="/privacy">Privacy Policy</a>.
       </p>
 

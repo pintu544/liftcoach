@@ -65,14 +65,14 @@ export default function Privacy() {
       <p className="sub">
         You can use the demo without an account, disconnect Hevy at any time from Hevy&apos;s own
         settings, and ask for your stored data to be deleted. LiftCoach AI is a Hevy Labs entry by
-        Pintu Kumar, provided free with no payments and no sale of data. If this policy changes,
+        The maintainer, provided free with no payments and no sale of data. If this policy changes,
         the effective date above will change with it.
       </p>
 
       <h2 className="icon-heading"><Icon name="connect" size={22} /> Contact</h2>
       <p className="sub">
         Privacy questions or deletion requests:{" "}
-        <a href="mailto:pksharmagh4@gmail.com">pksharmagh4@gmail.com</a>. See also the{" "}
+        the app operator. See also the{" "}
         <a href="/terms">Terms of Service</a>.
       </p>
 
